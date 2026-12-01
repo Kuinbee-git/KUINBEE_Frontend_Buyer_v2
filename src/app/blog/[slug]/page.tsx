@@ -340,7 +340,6 @@ export default async function BlogPostPage({ params }: Props) {
   const internalLinks = [
     { href: "/datasets", label: "Explore verified datasets" },
     { href: "/contact", label: "Discuss your dataset requirements" },
-    { href: "/about", label: "Learn about Kuinbee governance" },
   ];
 
   const relatedPosts = blogPostsMeta.filter((p) => p.slug !== slug).slice(0, 3);

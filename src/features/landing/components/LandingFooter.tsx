@@ -154,14 +154,6 @@ export function LandingFooter() {
             <ul className="space-y-2">
               <li>
                 <Link
-                  href="/about"
-                  className="text-muted-foreground dark:text-white/60 hover:text-foreground dark:hover:text-white/90 transition-colors duration-200 text-sm"
-                >
-                  About Us
-                </Link>
-              </li>
-              <li>
-                <Link
                   href="/team"
                   className="text-muted-foreground dark:text-white/60 hover:text-foreground dark:hover:text-white/90 transition-colors duration-200 text-sm"
                 >

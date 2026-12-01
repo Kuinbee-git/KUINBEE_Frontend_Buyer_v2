@@ -52,22 +52,20 @@ const NotchStagingPopover = dynamic(
 
 interface NavLinkProps {
   href: string;
+  current?: "page" | "location";
   children: React.ReactNode;
   className?: string;
 }
 
-function NavLink({ href, children, className }: NavLinkProps) {
-  const pathname = usePathname();
-  const isActive =
-    pathname === href || (href !== "/" && pathname?.startsWith(href));
-
+function NavLink({ href, current, children, className }: NavLinkProps) {
   return (
     <Link
       href={href}
+      aria-current={current}
       className={cn(
         "relative text-sm font-medium transition-colors duration-200",
         "hover:text-foreground dark:hover:text-white",
-        isActive
+        current
           ? "text-foreground dark:text-white"
           : "text-muted-foreground dark:text-white/70",
         className
@@ -91,6 +89,10 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
   const { user, logout } = useAuth();
   const navConfig = useNavigationConfig();
   const pathname = usePathname();
+  const activeHref = navConfig.directLinks?.reduce((best, { href }) => {
+    const matches = pathname === href || pathname.startsWith(`${href}/`);
+    return matches && href.length > best.length ? href : best;
+  }, "");
   const isIndustryOpening = [
     "/industries/egocentric",
     "/industries/healthcare",
@@ -263,8 +265,8 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
                 scrolled ? "h-14 px-5" : "h-16 px-6"
               )}
             >
-              {/* Left: Logo (Fixed Width) */}
-              <div className={isSupplierResources ? "w-auto lg:w-32" : "w-32"}>
+              {/* Left: Logo */}
+              <div className="shrink-0 xl:w-32">
                 <Link
                   href="/"
                   className="group flex items-center gap-2 transition-opacity hover:opacity-80"
@@ -319,7 +321,7 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
               <nav
                 className={cn(
                   "hidden items-center md:flex flex-1 justify-center transition-all duration-500",
-                  scrolled ? "gap-4" : "gap-6"
+                  scrolled ? "gap-3 xl:gap-4" : "gap-3 xl:gap-6"
                 )}
               >
                 {/* Back Button (if configured) */}
@@ -358,6 +360,7 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
                   <NavLink
                     key={link.href}
                     href={link.href}
+                    current={link.href === pathname ? "page" : link.href === activeHref ? "location" : undefined}
                     className={link.prominent ? "font-semibold" : ""}
                   >
                     {link.label}
@@ -377,7 +380,7 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
                       isIndustryOpening ? "xl:block" : "lg:block",
                       "origin-right transition-[width,opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                       shouldShowNavSearch
-                        ? "w-56 translate-x-0 scale-100 opacity-100"
+                        ? "w-36 translate-x-0 scale-100 opacity-100 xl:w-56"
                         : "pointer-events-none w-0 translate-x-2 scale-[0.98] opacity-0"
                     )}
                     aria-hidden={!shouldShowNavSearch}
@@ -470,13 +473,8 @@ function NotchNavigationInner({ lite = false }: NotchNavigationProps) {
                 )}
               </nav>
 
-              {/* Right Side Actions (Fixed Width - Equal to Logo) */}
-              <div
-                className={cn(
-                  "flex items-center justify-end gap-2",
-                  isSupplierResources ? "shrink-0" : "w-32"
-                )}
-              >
+              {/* Right Side Actions */}
+              <div className="flex shrink-0 items-center justify-end gap-2">
                 <ThemeToggle />
 
                 {/* Notifications Bell (code-split and disabled for lite nav) */}

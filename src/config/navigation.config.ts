@@ -1,4 +1,4 @@
-import { BookOpen, Info, Briefcase, LifeBuoy, Users, Database } from "lucide-react";
+import { BookOpen, Briefcase, LifeBuoy, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export interface NavItem {
@@ -31,22 +31,10 @@ export interface NavigationConfig {
 
 export const resources: NavItem[] = [
   {
-    name: "Request Data",
-    href: "/data-request/submit-requirement",
-    icon: Database,
-    description: "Request a custom dataset from Kuinbee",
-  },
-  {
     name: "Support",
     href: "/support",
     icon: LifeBuoy,
     description: "Get help from the Kuinbee team",
-  },
-  {
-    name: "About",
-    href: "/about",
-    icon: Info,
-    description: "Learn about Kuinbee",
   },
   {
     name: "Team",
@@ -72,14 +60,13 @@ export const resources: NavItem[] = [
 const HOME_LINKS: NavigationConfig["directLinks"] = [
   { label: "Buy Data", href: "/marketplace", prominent: true },
   { label: "Sell Data", href: "/data-request" },
+  { label: "Request Data", href: "/data-request/submit-requirement" },
   { label: "Strotas", href: "/strotas" },
 ];
 
 const NON_HOME_LINKS: NavigationConfig["directLinks"] = [
   { label: "Home", href: "/" },
-  { label: "Buy Data", href: "/marketplace", prominent: true },
-  { label: "Sell Data", href: "/data-request" },
-  { label: "Strotas", href: "/strotas" },
+  ...HOME_LINKS,
 ];
 
 // Route-based navigation configurations
