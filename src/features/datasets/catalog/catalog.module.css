@@ -270,7 +270,14 @@
     flex-direction: column;
   }
   .subjects {
-    margin-bottom: 1.25rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0.2rem 0;
+    margin-bottom: 1rem;
+    scrollbar-width: thin;
+  }
+  .subjects a {
+    flex: none;
   }
   .tools {
     gap: 0.75rem;
@@ -279,8 +286,18 @@
   .search input {
     width: 100%;
   }
+  .collections {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 0.2rem;
+  }
   .collections a {
-    padding: 0.5rem 0.6rem;
+    justify-content: center;
+    text-align: center;
+    padding: 0.4rem 0.2rem;
+    font-size: 0.81rem;
+    line-height: 1.2;
   }
   .filters {
     flex-wrap: wrap;
