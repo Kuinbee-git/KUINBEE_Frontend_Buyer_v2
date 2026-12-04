@@ -77,6 +77,18 @@ const fixture = createServer((req, res) => {
     );
     return;
   }
+  if (url.pathname === "/api/v2/marketplace/datasets/listings") {
+    const base = { category: "Research", free: false, enterprise: false, perFile: false, sample: false, buyInParts: false,
+      license: null, tags: [], updatedAt: "2026-01-01T00:00:00.000Z", searchScore: null, price: null,
+      modalities: [], measurements: [], materials: [], format: null, coverage: null, statedSize: null, score: null };
+    const items = [
+      { ...base, representation: "LEGACY", id: oldCard.id, title: oldCard.title, summary: null, free: true, mode: "FREE" },
+      { ...base, representation: "CONTENT", id: sampleContent.item.id, title: sampleContent.item.title, summary: "Audio recordings",
+        sample: true, enterprise: true, mode: "ENQUIRY" },
+    ].filter(row => !url.searchParams.has("collection") || (url.searchParams.get("collection") === "kuinbee-free" ? row.free : row.enterprise));
+    res.end(JSON.stringify({ success: true, data: {items, total: items.length, page: 1, pageSize: Number(url.searchParams.get("pageSize") || 10)} }));
+    return;
+  }
   if (url.pathname === "/api/v2/marketplace/datasets") {
     const page = Number(url.searchParams.get("page") || 1),
       pageSize = Number(url.searchParams.get("pageSize") || 20);
@@ -299,10 +311,20 @@ try {
       .waitFor();
     assert(
       requests.some(
-        (request) => request.path === "/api/v2/marketplace/datasets"
+        (request) => request.path === "/api/v2/marketplace/datasets/listings"
       ),
-      "Compiled catalogue uses the canonical mixed endpoint"
+      "Compiled catalog uses the public listing projection"
     );
+    for (const [label, key, title] of [
+      ["Kuinbee Free", "kuinbee-free", oldCard.title],
+      ["Kuinbee Enterprise", "kuinbee-enterprise", sampleContent.item.title],
+    ]) {
+      await page.getByRole("link", { name: label, exact: true }).click();
+      await page.waitForURL(url => url.searchParams.get("collection") === key);
+      await page.getByRole("heading", { name: title, exact: true }).waitFor();
+      assert.equal(await page.locator("[data-dataset-listing]").count(), 1);
+      assert.equal(await page.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page");
+    }
     await page.goto(origin + "/datasets/" + sampleContent.item.id, {
       waitUntil: "domcontentloaded",
     });

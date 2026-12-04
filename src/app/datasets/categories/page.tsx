@@ -6,6 +6,10 @@ import {
   categoryHref,
   listPublicCategories,
 } from "@/services/public-catalogue.service";
+import {
+  toUrlSearchParams,
+  type SearchParams,
+} from "@/features/datasets/discovery-query";
 import { connection } from "next/server";
 import { DATASET_CONTENT_BUYER_ENABLED } from "@/lib/dataset-content-environment";
 
@@ -17,18 +21,28 @@ export const metadata = genMeta({
   path: "/datasets/categories",
 });
 
-export default async function DatasetCategoriesPage() {
+export default async function DatasetCategoriesPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = toUrlSearchParams(await searchParams);
+  params.delete("page");
+  params.delete("category");
+  const suffix = params.size ? "?" + params.toString() : "";
   if (DATASET_CONTENT_BUYER_ENABLED) await connection();
   const { items } = await listPublicCategories();
   const categories = items.filter(
-    (category) => (category.datasetCount ?? 0) > 0
+    (category) =>
+      (category.datasetCount ?? 0) > 0 &&
+      !/^enterprise datasets?$/i.test(category.name.trim())
   );
   return (
     <div className="min-h-screen bg-background">
       <LandingHeader />
       <main className="mx-auto max-w-6xl px-6 pb-24 pt-28">
         <Link
-          href="/datasets"
+          href={"/datasets" + suffix}
           className="text-sm text-muted-foreground underline"
         >
           All datasets
@@ -37,10 +51,8 @@ export default async function DatasetCategoriesPage() {
           Find datasets by category
         </h1>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-muted-foreground">
-          Start with the subject you need, then compare available datasets by
-          coverage, format, source, and licensing. These categories contain
-          published listings; each dataset page explains its sample and
-          full-data access conditions.
+          Choose a subject to compare datasets by coverage, format, licensing,
+          and access. Category counts include all collections.
         </p>
         <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((category) => (
@@ -49,12 +61,16 @@ export default async function DatasetCategoriesPage() {
               className="rounded-xl border border-border bg-card p-6"
             >
               <h2 className="text-xl font-semibold">
-                <Link href={categoryHref(category)} className="hover:underline">
-                  {category.name} datasets
+                <Link
+                  href={categoryHref(category) + suffix}
+                  className="hover:underline"
+                >
+                  {category.name}
                 </Link>
               </h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                {category.datasetCount} published listings
+                {category.datasetCount}{" "}
+                {category.datasetCount === 1 ? "dataset" : "datasets"}
               </p>
             </li>
           ))}
