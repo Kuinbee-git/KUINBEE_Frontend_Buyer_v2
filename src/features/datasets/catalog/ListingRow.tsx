@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import {
   contentModalityLabels,
   declaredMeasurement,
@@ -7,6 +6,7 @@ import {
 } from "../content/content-description";
 import type { Listing } from "./listings";
 import { SaveListing } from "./SaveListing";
+import { subjectStyle } from "./catalogSubjects";
 import s from "./catalog.module.css";
 
 function money(amount: string, currency: string) {
@@ -18,86 +18,105 @@ function money(amount: string, currency: string) {
   }).format(Number(amount));
 }
 
-function facts(row: Listing) {
-  const values: string[] = [];
-  if (row.modalities.length)
-    values.push(contentModalityLabels(row.modalities).join(", "));
-  const format = row.format;
-  if (format?.fileFormat && !["UNKNOWN", "OTHER"].includes(format.fileFormat))
-    values.push(format.fileFormat);
-  if (row.statedSize) values.push(`${row.statedSize} collection`);
+export function listingAccess(row: Listing) {
+  if (row.price && row.mode !== "FREE")
+    return (
+      money(row.price.amount, row.price.currency) +
+      (row.perFile ? " per file" : "")
+    );
+  return {
+    FREE: "Free full dataset",
+    PAID: "Paid access",
+    ENQUIRY: "Price on request",
+    SAMPLE_ONLY: "Sample only",
+    UNAVAILABLE: "Access unavailable",
+  }[row.mode];
+}
+
+function listingFacts(row: Listing) {
+  const facts: [string, string][] = [];
   const quantity = row.measurements
     .find((group) => group.scope === "REPRESENTED_COLLECTION")
-    ?.values.find((v) => v.state !== "UNKNOWN");
-  if (quantity) values.push(`${declaredMeasurement(quantity)} in collection`);
+    ?.values.find((value) => value.state !== "UNKNOWN");
+  if (quantity) facts.push(["Collection", declaredMeasurement(quantity)]);
+  if (row.statedSize) facts.push(["Collection size", row.statedSize]);
   if (
-    format?.rows != null &&
-    format.rows > 0 &&
+    row.format?.rows &&
     !row.statedSize &&
-    ["PAID", "FREE"].includes(row.mode)
+    (row.mode === "PAID" || row.mode === "FREE")
   )
-    values.push(`${format.rows.toLocaleString("en-US")} rows`);
-  if (row.coverage) values.push(row.coverage);
+    facts.push(["Records", row.format.rows.toLocaleString("en-US") + " rows"]);
+  if (
+    row.format?.fileFormat &&
+    !["UNKNOWN", "OTHER"].includes(row.format.fileFormat)
+  )
+    facts.push(["File format", row.format.fileFormat]);
+  if (row.modalities.length)
+    facts.push(["Data type", contentModalityLabels(row.modalities).join(", ")]);
   for (const material of row.materials)
-    values.push(
-      `${physicalBytes(material.sizeBytes)} ${material.component === "SAMPLE" ? "sample" : "full upload"}`
-    );
-  if (row.license) values.push(row.license);
-  return values;
+    facts.push([
+      material.component === "SAMPLE" ? "Sample size" : "Full upload",
+      physicalBytes(material.sizeBytes),
+    ]);
+  if (row.coverage) facts.push(["Coverage", row.coverage]);
+  if (row.license) facts.push(["License", row.license]);
+  return facts;
 }
 
 export function ListingRow({ row }: { row: Listing }) {
-  const price = row.mode === "FREE" ? null : row.price;
-  const access = price
-    ? money(price.amount, price.currency) + (row.perFile ? " per file" : "")
-    : {
-        FREE: "Free full dataset",
-        PAID: "Paid access",
-        ENQUIRY: "Price on request",
-        SAMPLE_ONLY: "Sample only",
-        UNAVAILABLE: "Access unavailable",
-      }[row.mode];
+  const facts = listingFacts(row);
   return (
     <li
-      className={s.row}
+      className={s.card}
       data-dataset-listing={row.id}
       data-content-card={row.representation === "CONTENT" ? row.id : undefined}
     >
-      <div className={s.identity}>
-        <div className={s.eyebrow}>
-          {[
-            row.category,
-            row.enterprise && "Kuinbee Enterprise",
-            row.free && "Kuinbee Free",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-        <h2>
-          <Link
-            prefetch={false}
-            href={`/datasets/${encodeURIComponent(row.id)}`}
-          >
-            {row.title} <ArrowUpRight size={15} aria-hidden="true" />
-          </Link>
-        </h2>
-        {row.summary && <p>{row.summary}</p>}
+      <div className={s.band} data-pattern={subjectStyle(row.category).pattern}>
+        <span>{row.category || "Dataset"}</span>
       </div>
-      <div className={s.facts}>
-        {facts(row).map((value, index) => (
-          <span key={index}>{value}</span>
-        ))}
+      <div className={s.cardBody}>
+        <div className={s.cardHeading}>
+          <h3>
+            <Link
+              prefetch={false}
+              href={`/datasets/${encodeURIComponent(row.id)}`}
+            >
+              {row.title}
+            </Link>
+          </h3>
+          <SaveListing id={row.id} title={row.title} />
+        </div>
+        {row.summary && <p className={s.description}>{row.summary}</p>}
+        {facts.length > 0 && (
+          <dl className={s.facts}>
+            {facts.slice(0, 4).map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
       <div className={s.access}>
-        <strong>{access}</strong>
-        {price?.original && <del>{money(price.original, price.currency)}</del>}
-        {row.mode === "ENQUIRY" && <span>Full collection by enquiry</span>}
-        {row.sample && row.mode !== "SAMPLE_ONLY" && (
-          <span>Sample available</span>
-        )}
-        {row.buyInParts && <span>Buy in parts</span>}
+        <div>
+          <strong>{listingAccess(row)}</strong>
+          {row.price?.original && row.mode !== "FREE" && (
+            <del>{money(row.price.original, row.price.currency)}</del>
+          )}
+          {row.mode === "ENQUIRY" && row.price && (
+            <small>Full access by enquiry</small>
+          )}
+        </div>
+        <div>
+          {row.enterprise && <small>Kuinbee Enterprise</small>}
+          {row.free && <small>Kuinbee Free</small>}
+          {row.sample && row.mode !== "SAMPLE_ONLY" && (
+            <small>Sample available</small>
+          )}
+          {row.buyInParts && <small>Buy in parts</small>}
+        </div>
       </div>
-      <SaveListing id={row.id} title={row.title} />
     </li>
   );
 }

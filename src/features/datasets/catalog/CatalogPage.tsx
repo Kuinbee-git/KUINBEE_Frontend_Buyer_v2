@@ -2,11 +2,23 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Gem,
+  Layers,
+  LayoutGrid,
+  Leaf,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { CatalogSelect } from "./CatalogSelect";
+import { featuredSubjects, subjectStyle } from "./catalogSubjects";
+import { physicalBytes } from "../content/content-description";
 import { LandingHeader } from "@/features/landing/components/LandingHeader";
 import { LandingFooter } from "@/features/landing/components/LandingFooter";
 import {
@@ -22,7 +34,7 @@ import { DATASET_CONTENT_BUYER_ENABLED } from "@/lib/dataset-content-environment
 import { discoveryQuery } from "../discovery-query";
 import { SORT_LABELS } from "../components/types";
 import { collectionLabels, readListings, type Collection } from "./listings";
-import { ListingRow } from "./ListingRow";
+import { ListingRow, listingAccess } from "./ListingRow";
 import s from "./catalog.module.css";
 
 export async function CatalogPage({
@@ -37,12 +49,6 @@ export async function CatalogPage({
   const topical = subjects.filter(
     (c) => !/^enterprise datasets?$/i.test(c.name.trim())
   );
-  const featured = topical
-    .slice()
-    .sort((a, b) => (b.datasetCount ?? 0) - (a.datasetCount ?? 0))
-    .slice(0, 5);
-  if (category && !featured.some((c) => c.id === category.id))
-    featured.push(category);
   const path = category ? categoryHref(category) : "/datasets";
   const value = params.get("collection");
   const collection: Collection =
@@ -101,6 +107,7 @@ export async function CatalogPage({
     collection?: Collection;
     subject?: string;
     page?: number;
+    sort?: string;
   }) {
     const search = new URLSearchParams(params);
     search.delete("page");
@@ -108,6 +115,10 @@ export async function CatalogPage({
     if (next.collection) {
       search.delete("collection");
       if (next.collection !== "all") search.set("collection", next.collection);
+    }
+    if (next.sort) {
+      search.delete("sort");
+      if (next.sort !== "relevance") search.set("sort", next.sort);
     }
     if (next.subject) search.delete("category");
     return (next.subject || path) + (search.size ? "?" + search : "");
@@ -125,237 +136,368 @@ export async function CatalogPage({
   ].some(
     (k) => !!params.get(k) && !["all", "relevance"].includes(params.get(k)!)
   );
+  const ordered = [...topical].sort((a, b) => {
+    const priority = (name: string) =>
+      featuredSubjects.includes(name)
+        ? featuredSubjects.indexOf(name)
+        : featuredSubjects.length;
+    return priority(a.name) - priority(b.name) || a.name.localeCompare(b.name);
+  });
+  const selectedIds = query.categoryIds ?? [];
+  const primarySubject =
+    category ??
+    (selectedIds.length === 1
+      ? subjects.find((c) => c.id === selectedIds[0])
+      : undefined);
+  const subjectOptions = [
+    { title: "All categories", href: href({ subject: "/datasets" }) },
+    ...ordered.map((c) => ({
+      title: c.name,
+      href: href({ subject: categoryHref(c) }),
+    })),
+  ];
+  if (primarySubject && !ordered.some((c) => c.id === primarySubject.id))
+    subjectOptions.push({
+      title: primarySubject.name,
+      href: href({ subject: categoryHref(primarySubject) }),
+    });
+  if (selectedIds.length > 1)
+    subjectOptions.push({ title: "Multiple categories", href: href({}) });
+  const subjectValue = primarySubject
+    ? href({ subject: categoryHref(primarySubject) })
+    : selectedIds.length > 1
+      ? href({})
+      : subjectOptions[0].href;
+  const collectionOptions = (Object.keys(collectionLabels) as Collection[]).map(
+    (key) => ({ title: collectionLabels[key], href: href({ collection: key }) })
+  );
+  const sortOptions = Object.entries(SORT_LABELS).map(([key, label]) => ({
+    title: label,
+    href: href({ sort: key }),
+  }));
+  const sort = params.get("sort") || "relevance";
+  const all =
+    !category && !tokens.length && collection === "all" && !query.q && !extra;
+  const spotlight =
+    all && result.page === 1
+      ? result.items.find(
+          (row) => row.enterprise && row.modalities.includes("CAD")
+        )
+      : undefined;
+  const sample = spotlight?.materials.find(
+    (material) => material.component === "SAMPLE"
+  );
+  const heading = query.q
+    ? "Search results"
+    : primarySubject?.name ||
+      (selectedIds.length > 1
+        ? "Selected categories"
+        : collection !== "all"
+          ? collectionLabels[collection]
+          : "Browse datasets");
+  function subjectLink(c: (typeof subjects)[number]) {
+    const Icon = subjectStyle(c.name).icon;
+    return (
+      <Link
+        key={c.id}
+        prefetch={false}
+        href={href({ subject: categoryHref(c) })}
+        aria-current={selectedIds.includes(c.id) ? "page" : undefined}
+      >
+        <Icon aria-hidden="true" size={16} />
+        <span>{c.name}</span>
+        <small>{c.datasetCount}</small>
+      </Link>
+    );
+  }
+  const inRail = ordered.filter((c, i) => i < 6 || selectedIds.includes(c.id));
+  const more = ordered.filter((c) => !inRail.includes(c));
   return (
     <div className="min-h-screen bg-background">
       <LandingHeader />
       <main className={s.catalog}>
-        <div className={s.path}>
-          <Link href="/marketplace">Marketplace</Link>
-          <ChevronRight size={12} />
-          {category ? <Link href="/datasets">Datasets</Link> : "Datasets"}
-        </div>
         <header className={s.heading}>
           <div>
-            <h1>
-              {category
-                ? /datasets?$/i.test(category.name)
-                  ? category.name
-                  : category.name + " datasets"
-                : "Dataset catalog"}
-            </h1>
+            <h1>Dataset library</h1>
+            <p>
+              {all
+                ? `Explore ${result.total.toLocaleString("en-US")} datasets across ${topical.length} subject areas.`
+                : "Browse datasets by subject, format and access."}
+            </p>
           </div>
-          <Link
-            className={s.directory}
-            href={href({ subject: "/datasets/categories" })}
-          >
-            Category directory <ArrowRight size={15} />
-          </Link>
-        </header>
-        <nav className={s.subjects} aria-label="Browse by category">
-          <Link
-            href={href({ subject: "/datasets" })}
-            aria-current={!category && !tokens.length ? "page" : undefined}
-          >
-            All subjects
-          </Link>
-          {featured.map((c) => (
-            <Link
-              prefetch={false}
-              key={c.id}
-              href={href({ subject: categoryHref(c) })}
-              aria-current={
-                category?.id === c.id ||
-                (!category && query.categoryIds?.includes(c.id))
-                  ? "page"
-                  : undefined
-              }
-            >
-              {c.name}
-            </Link>
-          ))}
-        </nav>
-        <div className={s.tools}>
-          <nav className={s.collections} aria-label="Dataset collections">
-            {(Object.keys(collectionLabels) as Collection[]).map((key) => (
-              <Link
-                prefetch={false}
-                key={key}
-                href={href({ collection: key })}
-                aria-current={collection === key ? "page" : undefined}
-              >
-                {collectionLabels[key]}
-              </Link>
-            ))}
-          </nav>
-          <form action={path} className={s.search} role="search">
-            {Array.from(params.entries())
-              .filter(([k]) => k !== "q" && k !== "page")
-              .map(([k, v], i) => (
-                <input type="hidden" key={i} name={k} value={v} />
-              ))}
-            <input
-              type="search"
-              key={params.get("q")}
-              name="q"
-              maxLength={200}
-              defaultValue={query.q}
-              aria-label="Search datasets"
-              placeholder="Search datasets"
-            />
-            <button aria-label="Submit dataset search">
-              <Search size={17} />
-            </button>
-          </form>
-        </div>
-        <div className={s.filters}>
-          <details key={params.toString()}>
-            <summary>
-              <SlidersHorizontal size={15} /> Filters and sort
-              {extra ? " · active" : ""}
-            </summary>
-            <form action={path} className={s.filterForm}>
+          <div className={s.headerTools}>
+            <form action={path} className={s.search} role="search">
               {Array.from(params.entries())
-                .filter(([k]) => ["collection", "q", "pageSize"].includes(k))
+                .filter(([k]) => k !== "q" && k !== "page")
                 .map(([k, v], i) => (
                   <input key={i} type="hidden" name={k} value={v} />
                 ))}
-              {!category && (
-                <label>
-                  Subjects
-                  <select
-                    multiple
-                    name="category"
-                    defaultValue={query.categoryIds ?? []}
-                    size={4}
-                  >
-                    {topical.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label>
-                Sort by
-                <select
-                  name="sort"
-                  defaultValue={params.get("sort") || "relevance"}
-                >
-                  {Object.entries(SORT_LABELS).map(([k, l]) => (
-                    <option key={k} value={k}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Pricing
-                <select
-                  name="pricingType"
-                  defaultValue={params.get("pricingType") || "all"}
-                >
-                  <option value="all">All prices</option>
-                  <option value="free">Free</option>
-                  <option value="paid">Paid</option>
-                </select>
-              </label>
-              <label>
-                Price currency
-                <select
-                  name="currency"
-                  defaultValue={params.get("currency") || "INR"}
-                >
-                  {["INR", "USD", "EUR", "GBP"].map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              {(
-                [
-                  ["minPrice", "Minimum paid price"],
-                  ["maxPrice", "Maximum paid price"],
-                  ["country", "Country"],
-                  ["state", "State"],
-                  ["city", "City"],
-                  ["tags", "Tags (comma-separated)"],
-                  ["minKdtsScore", "Minimum KDTS score"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key}>
-                  {label}
-                  <input
-                    name={key}
-                    defaultValue={params.get(key) || ""}
-                    type={/Price|Score/.test(key) ? "number" : "text"}
-                    min="0"
-                    max={key === "minKdtsScore" ? 100 : undefined}
-                    step="any"
-                  />
-                </label>
-              ))}
-              <button className={s.apply}>Apply filters</button>
+              <Input
+                type="search"
+                name="q"
+                key={query.q}
+                maxLength={200}
+                defaultValue={query.q}
+                placeholder="Search datasets, topics, formats…"
+                aria-label="Search datasets"
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                type="submit"
+                aria-label="Submit dataset search"
+              >
+                <Search />
+              </Button>
             </form>
-          </details>
-          <div className={s.resultCount}>
-            {result.total.toLocaleString("en-US")}{" "}
-            {result.total === 1 ? "dataset" : "datasets"}
-            {result.total > result.pageSize &&
-              ` · Page ${result.page} of ${pages}`}
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/wishlist">
+                <Bookmark />
+                Saved
+              </Link>
+            </Button>
           </div>
-        </div>
-        {(extra || query.q || tokens.length > 0) && (
-          <Link
-            href={
-              collection === "all" ? path : path + "?collection=" + collection
-            }
-            className={s.clear}
-          >
-            Clear filters
-          </Link>
-        )}
-        {result.items.length ? (
-          <>
-            <div className={s.columnHead}>
-              <span>Dataset</span>
-              <span>Dataset metadata</span>
-              <span>Access</span>
-            </div>
-            <ul className={s.list}>
-              {result.items.map((row) => (
-                <ListingRow key={row.id} row={row} />
-              ))}
-            </ul>
-          </>
-        ) : (
-          <div className={s.empty}>
-            <h2>No matching datasets</h2>
-            <p>Try another subject, collection, or search term.</p>
-            <Link href="/datasets">
-              Browse all datasets <ArrowRight size={16} />
-            </Link>
-          </div>
-        )}
-        <div className={s.bottom}>
-          <Link
-            href={`/data-request/services${query.q ? "?q=" + encodeURIComponent(query.q) : ""}`}
-          >
-            Explore collection services <ArrowRight size={14} />
-          </Link>
-          {pages > 1 && (
-            <nav aria-label="Dataset pagination">
-              {result.page > 1 && (
-                <Link href={href({ page: result.page - 1 })}>
-                  <ChevronLeft size={15} /> Previous
-                </Link>
+        </header>
+        <div className={s.workspace}>
+          <aside className={s.sidebar}>
+            <nav className={s.menu} aria-label="Browse by category">
+              <h2>Categories</h2>
+              <Link
+                href={href({ subject: "/datasets" })}
+                aria-current={!selectedIds.length ? "page" : undefined}
+              >
+                <LayoutGrid size={16} aria-hidden="true" />
+                <span>All categories</span>
+              </Link>
+              {inRail.map(subjectLink)}
+              {!!more.length && (
+                <details>
+                  <summary>
+                    More categories <ChevronDown size={14} />
+                  </summary>
+                  {more.map(subjectLink)}
+                </details>
               )}
-              {result.page < pages && (
-                <Link href={href({ page: result.page + 1 })}>
-                  Next <ChevronRight size={15} />
-                </Link>
-              )}
+              <Link
+                className={s.directory}
+                href={href({ subject: "/datasets/categories" })}
+              >
+                Category directory <ArrowRight size={14} />
+              </Link>
             </nav>
-          )}
+            <nav className={s.menu} aria-label="Dataset collections">
+              <h2>Kuinbee collections</h2>
+              {collectionOptions.map((item, i) => {
+                const Icon = [Layers, Leaf, Gem][i];
+                return (
+                  <Link
+                    key={item.title}
+                    prefetch={false}
+                    href={item.href}
+                    aria-current={
+                      item.title === collectionLabels[collection]
+                        ? "page"
+                        : undefined
+                    }
+                  >
+                    <Icon aria-hidden="true" size={16} />
+                    <span>{item.title}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+          <div className={s.mobileFilters}>
+            <CatalogSelect
+              label="Category"
+              value={subjectValue}
+              options={subjectOptions}
+            />
+            <CatalogSelect
+              label="Collection"
+              value={href({ collection })}
+              options={collectionOptions}
+            />
+          </div>
+          <section className={s.content} aria-label="Dataset listings">
+            {spotlight && (
+              <article className={s.spotlight}>
+                <div className={s.featureBody}>
+                  <div className={s.featureLabel}>
+                    <Gem size={14} />
+                    Kuinbee Enterprise
+                  </div>
+                  <h2>{spotlight.title.split(/\s+[—–]\s+/)[0]}</h2>
+                  <p>
+                    {spotlight.title.includes(" — ")
+                      ? spotlight.title.slice(
+                          spotlight.title.indexOf(" — ") + 3
+                        )
+                      : spotlight.summary}
+                  </p>
+                  <small>
+                    {[
+                      sample && physicalBytes(sample.sizeBytes) + " sample",
+                      listingAccess(spotlight),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </small>
+                  <Button asChild variant="secondary" size="sm">
+                    <Link
+                      prefetch={false}
+                      href={`/datasets/${encodeURIComponent(spotlight.id)}`}
+                    >
+                      Explore dataset <ArrowUpRight />
+                    </Link>
+                  </Button>
+                </div>
+              </article>
+            )}
+            <div className={s.resultsHead}>
+              <div className={s.resultsTitle}>
+                <h2>{heading}</h2>
+                <span>{result.total.toLocaleString("en-US")}</span>
+              </div>
+              <div className={s.sort}>
+                <CatalogSelect
+                  label="Sort by"
+                  value={href({
+                    sort: sort in SORT_LABELS ? sort : "relevance",
+                  })}
+                  options={sortOptions}
+                />
+              </div>
+            </div>
+            <div className={s.filters}>
+              <details key={params.toString()}>
+                <summary>
+                  <SlidersHorizontal size={15} />
+                  Filters{extra ? " · active" : ""}
+                </summary>
+                <form action={path} className={s.filterForm}>
+                  {Array.from(params.entries())
+                    .filter(([k]) =>
+                      ["collection", "q", "pageSize", "sort"].includes(k)
+                    )
+                    .map(([k, v], i) => (
+                      <input key={i} type="hidden" name={k} value={v} />
+                    ))}
+                  {!category && (
+                    <label>
+                      Subjects
+                      <select
+                        multiple
+                        name="category"
+                        defaultValue={query.categoryIds ?? []}
+                        size={4}
+                      >
+                        {topical.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label>
+                    Pricing
+                    <select
+                      name="pricingType"
+                      defaultValue={params.get("pricingType") || "all"}
+                    >
+                      <option value="all">All prices</option>
+                      <option value="free">Free</option>
+                      <option value="paid">Paid</option>
+                    </select>
+                  </label>
+                  <label>
+                    Price currency
+                    <select
+                      name="currency"
+                      defaultValue={params.get("currency") || "INR"}
+                    >
+                      {["INR", "USD", "EUR", "GBP"].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {(
+                    [
+                      ["minPrice", "Minimum paid price"],
+                      ["maxPrice", "Maximum paid price"],
+                      ["country", "Country"],
+                      ["state", "State"],
+                      ["city", "City"],
+                      ["tags", "Tags (comma-separated)"],
+                      ["minKdtsScore", "Minimum KDTS score"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key}>
+                      {label}
+                      <input
+                        name={key}
+                        defaultValue={params.get(key) || ""}
+                        type={/Price|Score/.test(key) ? "number" : "text"}
+                        min="0"
+                        max={key === "minKdtsScore" ? 100 : undefined}
+                        step="any"
+                      />
+                    </label>
+                  ))}
+                  <Button type="submit">Apply filters</Button>
+                </form>
+              </details>
+              {(extra || query.q || tokens.length > 0) && (
+                <Link
+                  className={s.clear}
+                  href={
+                    collection === "all"
+                      ? path
+                      : path + "?collection=" + collection
+                  }
+                >
+                  Clear filters
+                </Link>
+              )}
+            </div>
+            {result.items.length ? (
+              <ul className={s.list}>
+                {result.items.map((row) => (
+                  <ListingRow key={row.id} row={row} />
+                ))}
+              </ul>
+            ) : (
+              <div className={s.empty}>
+                <h3>No matching datasets</h3>
+                <p>Try another subject, collection, or search term.</p>
+                <Link href="/datasets">
+                  Browse all datasets <ArrowRight size={16} />
+                </Link>
+              </div>
+            )}
+            <div className={s.bottom}>
+              <Link
+                href={`/data-request/services${query.q ? "?q=" + encodeURIComponent(query.q) : ""}`}
+              >
+                Explore collection services <ArrowRight size={14} />
+              </Link>
+              {pages > 1 && (
+                <nav aria-label="Dataset pagination">
+                  {result.page > 1 && (
+                    <Link href={href({ page: result.page - 1 })}>
+                      <ChevronLeft size={15} /> Previous
+                    </Link>
+                  )}
+                  {result.page < pages && (
+                    <Link href={href({ page: result.page + 1 })}>
+                      Next <ChevronRight size={15} />
+                    </Link>
+                  )}
+                </nav>
+              )}
+            </div>
+          </section>
         </div>
       </main>
       <LandingFooter />
