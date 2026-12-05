@@ -340,9 +340,11 @@ try {
       assert.equal(await page.locator("[data-dataset-listing]").count(), 1);
       assert.equal(await page.getByRole("link", { name: label, exact: true }).getAttribute("aria-current"), "page");
     }
-    await page.goto(origin + "/datasets/" + sampleContent.item.id, {
-      waitUntil: "domcontentloaded",
-    });
+    await page
+      .locator(`[data-dataset-listing="${sampleContent.item.id}"]`)
+      .click({ position: { x: 20, y: 20 } });
+    await page.waitForURL(`${origin}/datasets/${sampleContent.item.id}`);
+    assert.equal(await page.getByRole("dialog").count(), 0);
     await page
       .getByRole("heading", { name: sampleContent.item.title, exact: true })
       .waitFor();

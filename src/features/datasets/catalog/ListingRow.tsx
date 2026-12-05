@@ -200,7 +200,7 @@ export function ListingRow({ row }: { row: Listing }) {
         {identity}
         <h3>
           <Link prefetch={false} href={href}>
-            {row.title}
+            <span>{row.title}</span>
           </Link>
         </h3>
         {summary && <p className={s.description}>{summary}</p>}
