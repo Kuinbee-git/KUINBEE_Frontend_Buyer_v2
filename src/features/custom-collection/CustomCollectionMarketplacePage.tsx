@@ -20,6 +20,7 @@ import { useCustomCollectionServices } from "@/hooks/api/useCustomCollection";
 import { useCategories } from "@/hooks/api/useMarketplace";
 import { useBuyerDatasetList as useDatasets } from "@/hooks/api/useBuyerCatalogue";
 import { MarketplaceSearch } from "@/shared/components/ui/marketplace-search";
+import { marketplaceTypeHref } from "@/shared/components/ui/marketplace-type-toggle";
 import {
   COLLECTION_METHODS,
   FORMATS,
@@ -258,7 +259,7 @@ export function CustomCollectionMarketplacePage() {
                   Browse verified datasets from approved suppliers.
                 </p>
                 <Link
-                  href="/datasets"
+                  href={marketplaceTypeHref("datasets", filters.search)}
                   className="inline-flex items-center gap-1.5 flex-none rounded-md bg-white px-3.5 py-1 text-sm font-semibold text-rose-600 shadow-sm hover:bg-rose-50 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white dark:bg-white/[0.04] dark:backdrop-blur-md dark:border dark:border-white/10 dark:text-white/90 dark:hover:bg-white/[0.08] dark:hover:border-white/20"
                 >
                   <span>Browse Datasets</span>

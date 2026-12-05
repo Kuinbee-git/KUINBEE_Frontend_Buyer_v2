@@ -11,23 +11,20 @@ import {
 } from "lucide-react";
 
 const subjects = {
-  Manufacturing: { icon: Cog, pattern: "engineering" },
-  "Call Center": { icon: AudioLines, pattern: "speech" },
-  "Medical Imagery": { icon: ScanLine, pattern: "imaging" },
-  "Agriculture and Food Security": { icon: Sprout, pattern: "fields" },
-  Finance: { icon: Landmark, pattern: "markets" },
-  Environment: { icon: Leaf, pattern: "fields" },
-  Economics: { icon: ChartNoAxesCombined, pattern: "markets" },
-  Healthcare: { icon: Activity, pattern: "imaging" },
-  "Medical Audio": { icon: AudioLines, pattern: "speech" },
+  Manufacturing: Cog,
+  "Call Center": AudioLines,
+  "Medical Imagery": ScanLine,
+  "Agriculture and Food Security": Sprout,
+  Finance: Landmark,
+  Environment: Leaf,
+  Economics: ChartNoAxesCombined,
+  Healthcare: Activity,
+  "Medical Audio": AudioLines,
 } as const;
 
 export const featuredSubjects = Object.keys(subjects).slice(0, 6);
-export function subjectStyle(name: string | null) {
-  return (
-    subjects[name as keyof typeof subjects] ?? {
-      icon: Database,
-      pattern: "neutral",
-    }
-  );
+export function subjectIcon(name: string) {
+  return Object.hasOwn(subjects, name)
+    ? subjects[name as keyof typeof subjects]
+    : Database;
 }

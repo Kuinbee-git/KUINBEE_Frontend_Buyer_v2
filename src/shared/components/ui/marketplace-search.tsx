@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Database, Search, Wrench, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useSearchSuggestions } from "@/hooks/api/useSearchSuggestions";
 import { cn } from "@/shared/utils/cn";
 import { Input } from "./input";
@@ -99,69 +98,9 @@ export function MarketplaceSearch({
           query={value.trim() || undefined}
           datasetsTotal={datasetsTotal}
           servicesTotal={servicesTotal}
-          className="w-full shrink-0 sm:w-auto sm:min-w-[250px]"
+          className="order-first w-full shrink-0 sm:order-none sm:w-auto sm:min-w-[250px]"
         />
       </div>
-
-      {value.trim() && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Results in</span>
-          <ResultPill
-            href={`/datasets?q=${encodeURIComponent(value.trim())}`}
-            icon={Database}
-            label="Datasets"
-            count={datasetsTotal}
-            active={active === "datasets"}
-          />
-          <ResultPill
-            href={`/data-request/services?q=${encodeURIComponent(value.trim())}`}
-            icon={Wrench}
-            label="Services"
-            count={servicesTotal}
-            active={active === "services"}
-          />
-        </div>
-      )}
     </div>
-  );
-}
-
-function ResultPill({
-  href,
-  icon: Icon,
-  label,
-  count,
-  active,
-}: {
-  href: string;
-  icon: React.ElementType;
-  label: string;
-  count?: number;
-  active: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-px",
-        active
-          ? "border-[#1a2240]/25 bg-[#1a2240] text-white shadow-sm dark:border-white/25 dark:bg-white dark:text-[#1a2240]"
-          : "border-[#1a2240]/15 bg-white/80 text-[#4e5a7e] hover:border-[#1a2240]/30 hover:text-[#1a2240] dark:border-white/15 dark:bg-white/5 dark:text-white/70 dark:hover:border-white/30 dark:hover:text-white"
-      )}
-      aria-current={active ? "page" : undefined}
-    >
-      <Icon className="size-3.5" aria-hidden="true" />
-      <span>{label}</span>
-      <span
-        className={cn(
-          "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums leading-none",
-          active
-            ? "bg-white/15 dark:bg-[#1a2240]/10"
-            : "bg-[#1a2240]/5 dark:bg-white/10"
-        )}
-      >
-        {count == null ? "…" : count.toLocaleString()}
-      </span>
-    </Link>
   );
 }

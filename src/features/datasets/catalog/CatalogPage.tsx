@@ -5,8 +5,6 @@ import {
   ArrowUpRight,
   Bookmark,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Gem,
   Layers,
   LayoutGrid,
@@ -16,10 +14,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { MarketplaceTypeToggle } from "@/shared/components/ui/marketplace-type-toggle";
+import { CatalogPagination } from "./CatalogPagination";
 import { CatalogSelect } from "./CatalogSelect";
-import { featuredSubjects, subjectStyle } from "./catalogSubjects";
+import { featuredSubjects, subjectIcon } from "./catalogSubjects";
 import { physicalBytes } from "../content/content-description";
-import { LandingHeader } from "@/features/landing/components/LandingHeader";
+import { NotchNavigation } from "@/shared/components/ui/notch-navigation";
+import { SourcingBanner } from "./SourcingBanner";
 import { LandingFooter } from "@/features/landing/components/LandingFooter";
 import {
   categoryHref,
@@ -196,7 +197,7 @@ export async function CatalogPage({
           ? collectionLabels[collection]
           : "Browse datasets");
   function subjectLink(c: (typeof subjects)[number]) {
-    const Icon = subjectStyle(c.name).icon;
+    const Icon = subjectIcon(c.name);
     return (
       <Link
         key={c.id}
@@ -213,8 +214,11 @@ export async function CatalogPage({
   const inRail = ordered.filter((c, i) => i < 6 || selectedIds.includes(c.id));
   const more = ordered.filter((c) => !inRail.includes(c));
   return (
-    <div className="min-h-screen bg-background">
-      <LandingHeader />
+    <div className={s.librarySurface}>
+      <div className={s.stickyHeader}>
+        <SourcingBanner />
+        <NotchNavigation lite />
+      </div>
       <main className={s.catalog}>
         <header className={s.heading}>
           <div>
@@ -226,7 +230,12 @@ export async function CatalogPage({
             </p>
           </div>
           <div className={s.headerTools}>
-            <form action={path} className={s.search} role="search">
+            <form
+              action={path}
+              className={s.search}
+              role="search"
+              data-marketplace-page-search
+            >
               {Array.from(params.entries())
                 .filter(([k]) => k !== "q" && k !== "page")
                 .map(([k, v], i) => (
@@ -250,6 +259,11 @@ export async function CatalogPage({
                 <Search />
               </Button>
             </form>
+            <MarketplaceTypeToggle
+              active="datasets"
+              query={query.q}
+              className={s.marketplaceSwitch}
+            />
             <Button asChild variant="ghost" size="sm">
               <Link href="/wishlist">
                 <Bookmark />
@@ -354,7 +368,7 @@ export async function CatalogPage({
                 </div>
               </article>
             )}
-            <div className={s.resultsHead}>
+            <div className={s.resultsHead} id="dataset-results">
               <div className={s.resultsTitle}>
                 <h2>{heading}</h2>
                 <span>{result.total.toLocaleString("en-US")}</span>
@@ -476,27 +490,13 @@ export async function CatalogPage({
                 </Link>
               </div>
             )}
-            <div className={s.bottom}>
-              <Link
-                href={`/data-request/services${query.q ? "?q=" + encodeURIComponent(query.q) : ""}`}
-              >
-                Explore collection services <ArrowRight size={14} />
-              </Link>
-              {pages > 1 && (
-                <nav aria-label="Dataset pagination">
-                  {result.page > 1 && (
-                    <Link href={href({ page: result.page - 1 })}>
-                      <ChevronLeft size={15} /> Previous
-                    </Link>
-                  )}
-                  {result.page < pages && (
-                    <Link href={href({ page: result.page + 1 })}>
-                      Next <ChevronRight size={15} />
-                    </Link>
-                  )}
-                </nav>
-              )}
-            </div>
+            <CatalogPagination
+              page={result.page}
+              pages={pages}
+              pageSize={result.pageSize}
+              total={result.total}
+              hrefForPage={(page) => href({ page }) + "#dataset-results"}
+            />
           </section>
         </div>
       </main>

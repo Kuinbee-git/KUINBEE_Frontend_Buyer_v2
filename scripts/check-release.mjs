@@ -315,6 +315,21 @@ try {
       ),
       "Compiled catalog uses the public listing projection"
     );
+    for (const item of [oldCard, sampleContent.item]) {
+      const card = page.locator(`[data-dataset-listing="${item.id}"]`);
+      const trigger = card.getByRole("button", { name: `Quick view of ${item.title}` });
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      const preview = page.getByRole("dialog", { name: item.title });
+      await preview.waitFor();
+      assert.equal(
+        await preview.getByRole("link", { name: "View dataset" }).getAttribute("href"),
+        "/datasets/" + item.id
+      );
+      await page.keyboard.press("Escape");
+      await preview.waitFor({ state: "hidden" });
+      assert(await trigger.evaluate((element) => document.activeElement === element));
+    }
     for (const [label, key, title] of [
       ["Kuinbee Free", "kuinbee-free", oldCard.title],
       ["Kuinbee Enterprise", "kuinbee-enterprise", sampleContent.item.title],
