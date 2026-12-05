@@ -16,6 +16,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { MarketplaceTypeToggle } from "@/shared/components/ui/marketplace-type-toggle";
 import { CatalogPagination } from "./CatalogPagination";
+import { CatalogResultsAnchor } from "./CatalogResultsAnchor";
 import { CatalogSelect } from "./CatalogSelect";
 import { featuredSubjects, subjectIcon } from "./catalogSubjects";
 import { physicalBytes } from "../content/content-description";
@@ -368,7 +369,7 @@ export async function CatalogPage({
                 </div>
               </article>
             )}
-            <div className={s.resultsHead} id="dataset-results">
+            <CatalogResultsAnchor page={result.page}>
               <div className={s.resultsTitle}>
                 <h2>{heading}</h2>
                 <span>{result.total.toLocaleString("en-US")}</span>
@@ -382,7 +383,7 @@ export async function CatalogPage({
                   options={sortOptions}
                 />
               </div>
-            </div>
+            </CatalogResultsAnchor>
             <div className={s.filters}>
               <details key={params.toString()}>
                 <summary>

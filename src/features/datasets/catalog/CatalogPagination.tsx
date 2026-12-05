@@ -43,6 +43,7 @@ export function CatalogPagination({
             {page > 1 ? (
               <Link
                 prefetch={false}
+                scroll={false}
                 href={hrefForPage(page - 1)}
                 aria-label="Previous page"
                 rel="prev"
@@ -71,6 +72,7 @@ export function CatalogPagination({
               ) : (
                 <Link
                   prefetch={false}
+                  scroll={false}
                   href={hrefForPage(item)}
                   aria-label={`Page ${item}`}
                 >
@@ -83,6 +85,7 @@ export function CatalogPagination({
             {page < pages ? (
               <Link
                 prefetch={false}
+                scroll={false}
                 href={hrefForPage(page + 1)}
                 aria-label="Next page"
                 rel="next"

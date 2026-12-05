@@ -603,10 +603,10 @@
   overflow: hidden;
   position: relative;
   z-index: 2;
+  text-decoration: none;
 }
 .cardBody h3 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  color: color-mix(in srgb, var(--tint) 30%, var(--foreground));
 }
 .description {
   margin-top: 0.36rem;
@@ -683,8 +683,8 @@
   min-height: 2.35rem;
   padding: 0.3rem 0.54rem;
   border-radius: calc(var(--radius) - 4px);
-  border: 1px solid var(--border);
-  background: var(--card);
+  border: 1px solid transparent;
+  background: transparent;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -703,6 +703,15 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+.card .quickView:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--tint) 58%, var(--foreground));
+  background: color-mix(in srgb, var(--tint) 14%, var(--card));
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.quickView svg {
+  flex: none;
+}
 @media (hover: hover) and (pointer: fine) {
   .card:hover {
     border-color: color-mix(in srgb, var(--tint) 70%, var(--border));
@@ -714,33 +723,69 @@
     background: color-mix(in srgb, var(--tint) 12%, var(--card));
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .quickView {
+    transition:
+      background-color 160ms,
+      border-color 160ms;
+  }
+  .quickView svg {
+    transition: transform 140ms ease-out;
+  }
+  .card:has(.quickView:active) .quickView svg {
+    transform: scale(0.88);
+  }
+  .preview[data-state="open"] .previewBand::before {
+    animation: preview-pattern-enter 260ms ease-out both;
+  }
+  .preview[data-state="open"] .previewBody {
+    animation: preview-body-enter 200ms ease-out both;
+  }
+}
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .card {
     transition:
-      border-color 150ms,
-      box-shadow 150ms,
-      transform 150ms;
+      border-color 160ms,
+      box-shadow 160ms,
+      transform 160ms;
   }
-  .band::before,
-  .quickView svg,
+  .band::before {
+    transition:
+      transform 220ms ease-out,
+      opacity 220ms ease-out;
+  }
+  .quickView svg circle {
+    transition: transform 160ms ease-out;
+  }
   .band button {
     transition:
-      transform 180ms ease-out,
-      background-color 180ms ease-out;
+      transform 160ms ease-out,
+      background-color 160ms ease-out;
   }
   .card:hover {
     transform: translateY(-2px);
   }
   .card:hover .band::before {
-    transform: translateX(-5px);
+    transform: translateX(-8px);
+    opacity: 0.65;
   }
-  .card:hover .quickView svg,
-  .quickView:focus-visible svg {
-    transform: scale(1.08);
+  .card:hover .quickView svg circle {
+    transform: translateX(1.25px);
   }
-  .band button:active,
-  .card:has(.quickView:active) .quickView svg {
+  .band button:active {
     transform: scale(0.9);
+  }
+}
+@keyframes preview-pattern-enter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+@keyframes preview-body-enter {
+  from {
+    opacity: 0.7;
+    transform: translateY(5px);
   }
 }
 
