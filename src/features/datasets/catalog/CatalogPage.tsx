@@ -2,10 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowRight,
-  ArrowUpRight,
   Bookmark,
   BriefcaseBusiness,
-  Gem,
   Gift,
   LibraryBig,
   Search,
@@ -21,7 +19,8 @@ import { CatalogResultsToolbar } from "./CatalogResultsToolbar";
 import { CatalogFilterForm } from "./CatalogFilterForm";
 import { CatalogSelect } from "./CatalogSelect";
 import { featuredSubjects, subjectIcon } from "./catalogSubjects";
-import { physicalBytes } from "../content/content-description";
+import { CatalogSpotlight } from "./CatalogSpotlight";
+import { featuredListings } from "./featuredListings";
 import { NotchNavigation } from "@/shared/components/ui/notch-navigation";
 import { SourcingBanner } from "./SourcingBanner";
 import { LandingFooter } from "@/features/landing/components/LandingFooter";
@@ -38,7 +37,7 @@ import { DATASET_CONTENT_BUYER_ENABLED } from "@/lib/dataset-content-environment
 import { discoveryQuery } from "../discovery-query";
 import { SORT_LABELS } from "../components/types";
 import { collectionLabels, readListings, type Collection } from "./listings";
-import { ListingRow, listingAccess } from "./ListingRow";
+import { ListingRow } from "./ListingRow";
 import s from "./catalog.module.css";
 
 const collectionIcons = {
@@ -204,13 +203,8 @@ export async function CatalogPage({
     sort === "relevance";
   const spotlight =
     !browseCategories && all && result.page === 1
-      ? result.items.find(
-          (row) => row.enterprise && row.modalities.includes("CAD")
-        )
-      : undefined;
-  const sample = spotlight?.materials.find(
-    (material) => material.component === "SAMPLE"
-  );
+      ? await featuredListings(result.items, topical, revision)
+      : [];
   const heading = query.q
     ? `Results for “${query.q}”`
     : primarySubject?.name ||
@@ -358,39 +352,8 @@ export async function CatalogPage({
             />
           </div>
           <section className={s.content} aria-label="Dataset listings">
-            {spotlight && (
-              <article className={s.spotlight}>
-                <div className={s.featureBody}>
-                  <div className={s.featureLabel}>
-                    <Gem size={14} />
-                    Kuinbee Enterprise
-                  </div>
-                  <h2>{spotlight.title.split(/\s+[—–]\s+/)[0]}</h2>
-                  <p>
-                    {spotlight.title.includes(" — ")
-                      ? spotlight.title.slice(
-                          spotlight.title.indexOf(" — ") + 3
-                        )
-                      : spotlight.summary}
-                  </p>
-                  <small>
-                    {[
-                      sample && physicalBytes(sample.sizeBytes) + " sample",
-                      listingAccess(spotlight),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </small>
-                  <Button asChild variant="secondary" size="sm">
-                    <Link
-                      prefetch={false}
-                      href={`/datasets/${encodeURIComponent(spotlight.id)}`}
-                    >
-                      Explore dataset <ArrowUpRight />
-                    </Link>
-                  </Button>
-                </div>
-              </article>
+            {spotlight.length > 0 && (
+              <CatalogSpotlight key={spotlight.map(({ id }) => id).join(",")} listings={spotlight} />
             )}
             <CatalogResultsToolbar
               filterScope={params.toString()}
