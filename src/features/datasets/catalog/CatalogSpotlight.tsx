@@ -2,19 +2,13 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, AudioLines, Pause, Play, ScanLine } from "lucide-react";
+import { ArrowUpRight, AudioLines, ScanLine } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/shared/components/ui/button";
 import type { FeaturedListing } from "./featuredListings";
 import s from "./catalog.module.css";
 
-const verticalLabels = {
-  engineering: { title: "Engineering", short: "Engineering" },
-  imaging: { title: "Medical imagery", short: "Imaging" },
-  audio: { title: "Call center audio", short: "Audio" },
-} as const;
-
-const intervalMs = 7000;
+const intervalMs = 4000;
 const motionQuery = "(prefers-reduced-motion: reduce)";
 
 function subscribeToMotion(callback: () => void) {
@@ -29,9 +23,6 @@ export function CatalogSpotlight({
   listings: FeaturedListing[];
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [overriddenRotation, setOverriddenRotation] = useState<boolean | null>(
-    null
-  );
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduceMotion = useSyncExternalStore(
@@ -40,9 +31,8 @@ export function CatalogSpotlight({
     () => false
   );
   const count = listings.length;
-  const stacked = count > 1;
-  const rotation = overriddenRotation ?? !reduceMotion;
-  const rotating = stacked && rotation && !hovered && !focused;
+  const hasMultipleSlides = count > 1;
+  const rotating = hasMultipleSlides && !reduceMotion && !hovered && !focused;
 
   useEffect(() => {
     if (!rotating) return;
@@ -60,7 +50,7 @@ export function CatalogSpotlight({
     <section
       className={s.spotlight}
       aria-label="Featured datasets"
-      aria-roledescription={stacked ? "carousel" : undefined}
+      aria-roledescription={hasMultipleSlides ? "carousel" : undefined}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
@@ -83,8 +73,10 @@ export function CatalogSpotlight({
               data-active={active}
               inert={!active}
               aria-hidden={!active}
-              aria-roledescription={stacked ? "slide" : undefined}
-              aria-label={stacked ? `${index + 1} of ${count}` : undefined}
+              aria-roledescription={hasMultipleSlides ? "slide" : undefined}
+              aria-label={
+                hasMultipleSlides ? `${index + 1} of ${count}` : undefined
+              }
             >
               <div className={s.featureArt} aria-hidden="true">
                 <Image
@@ -120,43 +112,9 @@ export function CatalogSpotlight({
         })}
       </div>
       <p className="sr-only" aria-live={rotating ? "off" : "polite"}>
-        {stacked &&
+        {hasMultipleSlides &&
           `${listings[activeIndex].title}, ${activeIndex + 1} of ${count}`}
       </p>
-      {stacked && (
-        <div className={s.spotlightControls}>
-          <div
-            className={s.spotlightTabs}
-            role="group"
-            aria-label="Featured verticals"
-          >
-            {listings.map(({ id, vertical }, index) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={index === activeIndex}
-                aria-label={verticalLabels[vertical].title}
-                onClick={() => setActiveIndex(index)}
-              >
-                <span className={s.spotlightTabTitle}>
-                  {verticalLabels[vertical].title}
-                </span>
-                <span className={s.spotlightTabShort}>
-                  {verticalLabels[vertical].short}
-                </span>
-              </button>
-            ))}
-          </div>
-          <button
-            className={s.spotlightPlayback}
-            type="button"
-            aria-label={rotation ? "Pause rotation" : "Play rotation"}
-            onClick={() => setOverriddenRotation(!rotation)}
-          >
-            {rotation ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-        </div>
-      )}
     </section>
   );
 }
