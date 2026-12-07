@@ -570,84 +570,23 @@
 .featureBody a:hover {
   background: #e3e6f3;
 }
-.featureBody a:focus-visible,
-.spotlightControls button:focus-visible {
+.featureBody a:focus-visible {
   outline: 2px solid #c9edf3;
   outline-offset: -2px;
 }
-.spotlightControls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.55rem;
-  min-width: 0;
-  padding-inline: clamp(0.65rem, 1.35vw, 1.35rem);
-  border-top: 1px solid rgb(174 196 218 / 20%);
-  background: linear-gradient(90deg, #19233f, #142832);
-}
-.spotlightTabs {
-  display: flex;
-  align-self: stretch;
-  gap: clamp(0.65rem, 2.1vw, 1.55rem);
-  min-width: 0;
-}
-.spotlightTabs button {
-  position: relative;
-  min-height: 2.65rem;
-  color: #bacbda;
-  font-size: 0.79rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.spotlightTabShort {
-  display: none;
-}
-.spotlightTabs button::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: #90d4dc;
-  transform: scaleX(0);
-}
-.spotlightTabs button:is(:hover, [aria-pressed="true"]) {
-  color: #f4fbff;
-}
-.spotlightTabs button[aria-pressed="true"]::after {
-  transform: scaleX(1);
-}
-.spotlightPlayback {
-  display: grid;
-  width: 2rem;
-  height: 2rem;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 0.5rem;
-  color: #d9e8f3;
-  cursor: pointer;
-}
-.spotlightPlayback:hover {
-  background: rgb(226 235 250 / 13%);
-}
 @media (prefers-reduced-motion: no-preference) {
+  .spotlightCards {
+    --slide-fade: 360ms;
+  }
   .spotlightCard {
-    transition: opacity 620ms ease, visibility 0s 620ms;
+    transition: opacity var(--slide-fade) ease,
+      visibility 0s var(--slide-fade);
   }
   .spotlightCard[data-active="true"] {
-    transition: opacity 620ms ease, visibility 0s;
+    transition: opacity var(--slide-fade) ease, visibility 0s;
   }
   .spotlightCard[data-active="true"] .featureBody {
-    animation: spotlight-copy 480ms ease both;
-  }
-  .spotlightTabs button,
-  .spotlightPlayback {
-    transition: color 180ms ease, background-color 180ms ease;
-  }
-  .spotlightTabs button::after {
-    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: spotlight-copy 300ms ease both;
   }
 }
 @keyframes spotlight-copy {
@@ -1879,18 +1818,6 @@
   }
   .spotlightCard:is([data-vertical="imaging"], [data-vertical="audio"]) .featureArt img {
     object-position: 54% center;
-  }
-  .spotlightTabs {
-    gap: clamp(0.5rem, 2.4vw, 1rem);
-  }
-  .spotlightTabs button {
-    font-size: 0.75rem;
-  }
-  .spotlightTabTitle {
-    display: none;
-  }
-  .spotlightTabShort {
-    display: inline;
   }
 }
 
