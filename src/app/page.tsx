@@ -48,7 +48,7 @@ export default function HomePage() {
       <div className="sticky top-0 z-50">
         <LandingHeader />
       </div>
-      <LandingHero showCustomerBand={process.env.VERCEL_ENV !== "production"} />
+      <LandingHero />
       <DataCategories />
       <DatasetCategoryDirectory />
       <HowItWorksSection />
