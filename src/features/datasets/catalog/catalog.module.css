@@ -497,6 +497,15 @@
   object-position: right 36%;
   filter: saturate(0.68);
 }
+@container (min-width: 50rem) {
+  .spotlightCard:is([data-vertical="imaging"], [data-vertical="audio"]) .featureArt {
+    background: #082a33;
+  }
+  .spotlightCard:is([data-vertical="imaging"], [data-vertical="audio"]) .featureArt img {
+    object-fit: contain;
+    object-position: right center;
+  }
+}
 .spotlightCard::after {
   z-index: -1;
   content: "";
