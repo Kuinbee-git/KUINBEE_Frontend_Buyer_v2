@@ -289,6 +289,46 @@ try {
     "Compiled frontend must send login to the configured API"
   );
   if (app === "buyer") {
+    const searchTerm = "sensor & audio";
+    const nativeContext = await browser.newContext({ javaScriptEnabled: false });
+    try {
+      const nativePage = await nativeContext.newPage();
+      await nativePage.goto(origin, { waitUntil: "domcontentloaded" });
+      const search = nativePage.getByRole("searchbox", {
+        name: "Search datasets and services",
+      });
+      await search.fill(`  ${searchTerm}  `);
+      await search.press("Enter");
+      await nativePage.waitForURL(
+        (url) =>
+          url.pathname === "/datasets" &&
+          url.searchParams.get("q")?.trim() === searchTerm
+      );
+      await nativePage
+        .getByRole("heading", { name: `Results for “${searchTerm}”`, exact: true })
+        .waitFor();
+    } finally {
+      await nativeContext.close();
+    }
+
+    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    const heroSearch = page.getByRole("searchbox", {
+      name: "Search datasets and services",
+    });
+    await heroSearch.fill(searchTerm);
+    await page
+      .getByRole("region", { name: `Suggestions for ${searchTerm}` })
+      .waitFor();
+    await heroSearch.press("Enter");
+    await page.waitForURL(
+      (url) =>
+        url.pathname === "/datasets" && url.searchParams.get("q") === searchTerm
+    );
+    await page
+      .getByRole("heading", { name: `Results for “${searchTerm}”`, exact: true })
+      .waitFor();
+    console.log("PASS homepage search submits before and after hydration");
+
     const catalogueResponse = await fetch(origin + "/datasets?pageSize=100");
     assert.equal(catalogueResponse.status, 200);
     const catalogueHtml = (await catalogueResponse.text()).replace(

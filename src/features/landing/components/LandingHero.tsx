@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useCallback, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -27,7 +27,6 @@ export function LandingHero() {
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedQuery(searchQuery), 300);
@@ -49,18 +48,18 @@ export function LandingHero() {
     []
   );
 
-  const handleSearch = (e: React.FormEvent) => {
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (searchQuery.length > 200) {
+    const query = String(new FormData(e.currentTarget).get("q") ?? "");
+    if (query.length > 200) {
       toast.error("Search query cannot exceed 200 characters.");
       return;
     }
     setShowSuggestions(false);
-    if (searchQuery.trim()) {
-      router.push(`/datasets?q=${encodeURIComponent(searchQuery.trim())}`);
-    } else {
-      router.push("/datasets");
-    }
+    const trimmed = query.trim();
+    router.push(
+      trimmed ? `/datasets?q=${encodeURIComponent(trimmed)}` : "/datasets"
+    );
   };
 
   return (
@@ -100,7 +99,10 @@ export function LandingHero() {
           {/* Search section with inline button */}
           <div className="mt-8 md:mt-12 flex flex-col sm:flex-row gap-3 md:gap-4 justify-center items-center px-4 md:px-0">
             <form
-              ref={formRef}
+              action="/datasets"
+              method="get"
+              role="search"
+              aria-label="Marketplace"
               onSubmit={handleSearch}
               className="relative flex w-full max-w-2xl"
             >
@@ -112,20 +114,19 @@ export function LandingHero() {
                 <Search className="size-5" aria-hidden="true" />
               </button>
               <Input
-                type="text"
+                type="search"
+                name="q"
+                maxLength={200}
+                enterKeyHint="search"
                 value={searchQuery}
                 onChange={handleQueryChange}
                 onFocus={() =>
                   searchQuery.trim().length >= 2 && setShowSuggestions(true)
                 }
                 placeholder="Search datasets and services"
-                className="h-12 rounded-xl border-[#1a2240]/20 bg-white/95 pr-11 pl-14 text-base text-[#1a2240] shadow-sm backdrop-blur-md placeholder:text-sm placeholder:text-[#4e5a7e]/60 focus-visible:ring-[#1a2240]/30 dark:border-white/20 dark:bg-white/10 dark:text-white dark:placeholder:text-white/40 dark:focus-visible:ring-white/30 md:h-14 md:pl-16"
+                className="h-12 rounded-xl border-[#1a2240]/20 bg-white/95 pr-11 pl-14 text-base text-[#1a2240] shadow-sm backdrop-blur-md placeholder:text-sm placeholder:text-[#4e5a7e]/60 focus-visible:ring-[#1a2240]/30 dark:border-white/20 dark:bg-white/10 dark:text-white dark:placeholder:text-white/40 dark:focus-visible:ring-white/30 md:h-14 md:pl-16 [&::-webkit-search-cancel-button]:appearance-none"
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleSearch(e);
-                  } else if (e.key === "Escape") {
-                    setShowSuggestions(false);
-                  }
+                  if (e.key === "Escape") setShowSuggestions(false);
                 }}
                 aria-label="Search datasets and services"
                 autoComplete="off"

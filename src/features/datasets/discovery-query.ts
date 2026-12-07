@@ -37,7 +37,7 @@ export function discoveryQuery(params: URLSearchParams): DatasetListQuery {
   const paid = params.get("pricingType") === "paid";
   const pricing = params.get("pricingType") || "all";
   return {
-    q: params.get("q") || undefined,
+    q: params.get("q")?.trim() || undefined,
     categoryIds: categories.length ? categories : undefined,
     ...(pricing !== "all" && { isPaid: paid }),
     currency: paid
