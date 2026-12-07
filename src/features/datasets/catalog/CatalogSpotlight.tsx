@@ -2,19 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  ScanLine,
-} from "lucide-react";
+import { ArrowUpRight, AudioLines, Pause, Play, ScanLine } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/shared/components/ui/button";
 import type { FeaturedListing } from "./featuredListings";
 import s from "./catalog.module.css";
+
+const verticalLabels = {
+  engineering: { title: "Engineering", short: "Engineering" },
+  imaging: { title: "Medical imagery", short: "Imaging" },
+  audio: { title: "Call center audio", short: "Audio" },
+} as const;
 
 const intervalMs = 7000;
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -58,16 +56,11 @@ export function CatalogSpotlight({
 
   if (!count) return null;
 
-  function select(offset: number) {
-    setActiveIndex((index) => (index + offset + count) % count);
-  }
-
   return (
     <section
       className={s.spotlight}
       aria-label="Featured datasets"
       aria-roledescription={stacked ? "carousel" : undefined}
-      data-stack-size={count}
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse") setHovered(true);
       }}
@@ -80,15 +73,14 @@ export function CatalogSpotlight({
     >
       <div className={s.spotlightCards}>
         {listings.map((listing, index) => {
-          const depth = (index - activeIndex + count) % count;
-          const active = depth === 0;
+          const active = index === activeIndex;
           const Icon = listing.vertical === "imaging" ? ScanLine : AudioLines;
           return (
             <article
               key={listing.id}
               className={s.spotlightCard}
               data-vertical={listing.vertical}
-              data-depth={depth}
+              data-active={active}
               inert={!active}
               aria-hidden={!active}
               aria-roledescription={stacked ? "slide" : undefined}
@@ -132,34 +124,36 @@ export function CatalogSpotlight({
           `${listings[activeIndex].title}, ${activeIndex + 1} of ${count}`}
       </p>
       {stacked && (
-        <div
-          className={s.spotlightControls}
-          role="group"
-          aria-label="Featured dataset controls"
-        >
+        <div className={s.spotlightControls}>
+          <div
+            className={s.spotlightTabs}
+            role="group"
+            aria-label="Featured verticals"
+          >
+            {listings.map(({ id, vertical }, index) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={index === activeIndex}
+                aria-label={verticalLabels[vertical].title}
+                onClick={() => setActiveIndex(index)}
+              >
+                <span className={s.spotlightTabTitle}>
+                  {verticalLabels[vertical].title}
+                </span>
+                <span className={s.spotlightTabShort}>
+                  {verticalLabels[vertical].short}
+                </span>
+              </button>
+            ))}
+          </div>
           <button
+            className={s.spotlightPlayback}
             type="button"
             aria-label={rotation ? "Pause rotation" : "Play rotation"}
             onClick={() => setOverriddenRotation(!rotation)}
           >
             {rotation ? <Pause size={14} /> : <Play size={14} />}
-          </button>
-          <button
-            type="button"
-            aria-label="Previous featured dataset"
-            onClick={() => select(-1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <span aria-hidden="true">
-            {activeIndex + 1} / {count}
-          </span>
-          <button
-            type="button"
-            aria-label="Next featured dataset"
-            onClick={() => select(1)}
-          >
-            <ChevronRight size={16} />
           </button>
         </div>
       )}

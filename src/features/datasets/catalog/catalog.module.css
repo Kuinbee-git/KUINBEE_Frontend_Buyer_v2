@@ -447,58 +447,39 @@
   display: none;
 }
 .spotlight {
-  --stack-x: 11px;
-  --stack-y: 8px;
-  --stack-depth: 2;
+  --feature-navy: #19233f;
   position: relative;
   isolation: isolate;
-  padding-inline-end: calc(var(--stack-depth) * var(--stack-x));
-  padding-block-end: calc(var(--stack-depth) * var(--stack-y));
+  overflow: hidden;
+  border: 1px solid rgb(168 192 216 / 26%);
+  border-radius: var(--radius);
+  background: var(--feature-navy);
   color: #fff;
-}
-.spotlight[data-stack-size="2"] {
-  --stack-depth: 1;
-}
-.spotlight[data-stack-size="1"] {
-  --stack-depth: 0;
 }
 .spotlightCards {
   display: grid;
+  isolation: isolate;
 }
 .spotlightCard {
-  --feature-navy: #19233f;
   position: relative;
   isolation: isolate;
   grid-area: 1 / 1;
   display: flex;
   align-items: center;
-  min-block-size: 13.1rem;
+  min-block-size: 12.75rem;
   overflow: hidden;
-  border: 1px solid rgb(174 195 221 / 27%);
-  border-radius: var(--radius);
-  background: var(--feature-navy);
+  opacity: 0;
+  visibility: hidden;
 }
-.spotlightCard[data-vertical="imaging"] {
-  --feature-navy: #1b2941;
-}
-.spotlightCard[data-vertical="audio"] {
-  --feature-navy: #202543;
-}
-.spotlightCard[data-depth="0"] {
-  z-index: 3;
-}
-.spotlightCard[data-depth="1"] {
-  z-index: 2;
-  transform: translate(var(--stack-x), var(--stack-y));
-}
-.spotlightCard[data-depth="2"] {
+.spotlightCard[data-active="true"] {
   z-index: 1;
-  transform: translate(calc(2 * var(--stack-x)), calc(2 * var(--stack-y)));
+  opacity: 1;
+  visibility: visible;
 }
-.spotlightCard:not([data-depth="0"]) {
+.spotlightCard[data-active="false"] {
   pointer-events: none;
 }
-.spotlightCard:not([data-depth="0"]) .featureBody {
+.spotlightCard[data-active="false"] .featureBody {
   visibility: hidden;
 }
 .featureArt,
@@ -509,18 +490,12 @@
 }
 .featureArt {
   z-index: -2;
-  inset-inline-start: 22%;
+  inset-inline-start: 16%;
 }
 .featureArt img {
   object-fit: cover;
-  object-position: right center;
+  object-position: right 36%;
   filter: saturate(0.68);
-}
-.spotlightCard[data-vertical="imaging"] .featureArt img {
-  object-position: 74% center;
-}
-.spotlightCard[data-vertical="audio"] .featureArt img {
-  object-position: 78% 45%;
 }
 .spotlightCard::after {
   z-index: -1;
@@ -528,13 +503,10 @@
   background: linear-gradient(
     90deg,
     var(--feature-navy) 20%,
-    color-mix(in srgb, var(--feature-navy) 94%, transparent) 36%,
-    color-mix(in srgb, var(--feature-navy) 32%, transparent) 72%,
-    color-mix(in srgb, var(--feature-navy) 17%, transparent) 100%
+    color-mix(in srgb, var(--feature-navy) 98%, transparent) 34%,
+    color-mix(in srgb, var(--feature-navy) 37%, transparent) 63%,
+    color-mix(in srgb, var(--feature-navy) 11%, transparent) 100%
   );
-}
-.spotlightCard:not([data-depth="0"])::after {
-  background: color-mix(in srgb, var(--feature-navy) 85%, transparent);
 }
 .featureBody {
   display: flex;
@@ -591,55 +563,86 @@
 }
 .featureBody a:focus-visible,
 .spotlightControls button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+  outline: 2px solid #c9edf3;
+  outline-offset: -2px;
 }
 .spotlightControls {
-  position: absolute;
-  z-index: 4;
-  inset-inline-end: calc(0.95rem + var(--stack-depth) * var(--stack-x));
-  inset-block-end: calc(0.95rem + var(--stack-depth) * var(--stack-y));
   display: flex;
   align-items: center;
-  gap: 0.12rem;
-  padding: 0.15rem;
-  border: 1px solid rgb(222 234 251 / 22%);
-  border-radius: 0.65rem;
-  background: rgb(14 23 40 / 78%);
-  backdrop-filter: blur(12px);
+  justify-content: space-between;
+  gap: 0.55rem;
+  min-width: 0;
+  padding-inline: clamp(0.65rem, 1.35vw, 1.35rem);
+  border-top: 1px solid rgb(174 196 218 / 20%);
+  background: linear-gradient(90deg, #19233f, #142832);
 }
-.spotlightControls button {
-  display: grid;
-  min-width: 2rem;
-  min-height: 2rem;
-  place-items: center;
-  border-radius: 0.45rem;
-  color: #f3f5fb;
+.spotlightTabs {
+  display: flex;
+  align-self: stretch;
+  gap: clamp(0.65rem, 2.1vw, 1.55rem);
+  min-width: 0;
+}
+.spotlightTabs button {
+  position: relative;
+  min-height: 2.65rem;
+  color: #bacbda;
+  font-size: 0.79rem;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
-.spotlightControls button:hover {
-  background: rgb(226 235 250 / 15%);
+.spotlightTabShort {
+  display: none;
 }
-.spotlightControls span {
-  min-width: 2.15rem;
-  color: #cedbe4;
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+.spotlightTabs button::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: #90d4dc;
+  transform: scaleX(0);
+}
+.spotlightTabs button:is(:hover, [aria-pressed="true"]) {
+  color: #f4fbff;
+}
+.spotlightTabs button[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.spotlightPlayback {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 0.5rem;
+  color: #d9e8f3;
+  cursor: pointer;
+}
+.spotlightPlayback:hover {
+  background: rgb(226 235 250 / 13%);
 }
 @media (prefers-reduced-motion: no-preference) {
   .spotlightCard {
-    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: opacity 620ms ease, visibility 0s 620ms;
   }
-  .spotlightCard[data-depth="0"] .featureBody {
-    animation: spotlight-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  .spotlightCard[data-active="true"] {
+    transition: opacity 620ms ease, visibility 0s;
   }
-  .spotlightControls button {
-    transition: background-color 180ms ease-out;
+  .spotlightCard[data-active="true"] .featureBody {
+    animation: spotlight-copy 480ms ease both;
+  }
+  .spotlightTabs button,
+  .spotlightPlayback {
+    transition: color 180ms ease, background-color 180ms ease;
+  }
+  .spotlightTabs button::after {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
-@keyframes spotlight-reveal {
-  from { opacity: 0; transform: translateY(5px); }
+@keyframes spotlight-copy {
+  from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
 .resultsToolbar {
@@ -1832,39 +1835,26 @@
     grid-template-columns: 1fr;
     gap: 0.95rem;
   }
-  .spotlight {
-    --stack-x: 5px;
-    --stack-y: 6px;
-  }
   .spotlightCard {
-    min-block-size: 14.7rem;
-    align-items: flex-start;
+    min-block-size: 12.5rem;
   }
   .featureBody {
     width: 100%;
-    padding: 1rem 1rem 3.4rem;
-  }
-  .spotlight[data-stack-size="1"] .featureBody {
-    padding-bottom: 1rem;
+    padding: 1rem;
   }
   .spotlightCard::after {
     background: linear-gradient(
       90deg,
-      var(--feature-navy) 11%,
-      color-mix(in srgb, var(--feature-navy) 89%, transparent) 46%,
-      color-mix(in srgb, var(--feature-navy) 53%, transparent) 100%
+      var(--feature-navy) 10%,
+      color-mix(in srgb, var(--feature-navy) 92%, transparent) 46%,
+      color-mix(in srgb, var(--feature-navy) 48%, transparent) 100%
     );
-  }
-  .spotlightControls {
-    inset-inline-end: calc(0.65rem + var(--stack-depth) * var(--stack-x));
-    inset-block-end: calc(0.65rem + var(--stack-depth) * var(--stack-y));
   }
   .featureBody h2 {
     font-size: clamp(1.3rem, 5.6vw, 1.5rem);
   }
   .featureBody p {
     font-size: 0.78rem;
-    -webkit-line-clamp: 1;
   }
   .featureBody small {
     font-size: 0.71rem;
@@ -1873,10 +1863,22 @@
     margin-top: 0.55rem;
   }
   .featureArt {
-    inset-inline-start: 11%;
+    inset-inline-start: 0;
   }
-  .spotlightCard[data-vertical="audio"] .featureArt img {
-    object-position: 32% center;
+  .featureArt img {
+    object-position: 72% center;
+  }
+  .spotlightTabs {
+    gap: clamp(0.5rem, 2.4vw, 1rem);
+  }
+  .spotlightTabs button {
+    font-size: 0.75rem;
+  }
+  .spotlightTabTitle {
+    display: none;
+  }
+  .spotlightTabShort {
+    display: inline;
   }
 }
 
