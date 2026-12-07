@@ -15,14 +15,14 @@ const verticals = [
     key: "imaging",
     category: "Medical Imagery",
     label: "Medical imagery",
-    image: "/images/datasets/medical-imaging.webp",
+    image: "/images/datasets/medical-imaging-v2.webp",
     matches: (listing: Listing) => listing.modalities.includes("IMAGE"),
   },
   {
     key: "audio",
     category: "Call Center",
     label: "Call center audio",
-    image: "/images/datasets/call-center-audio.webp",
+    image: "/images/datasets/call-center-audio-v2.webp",
     matches: (listing: Listing) => listing.modalities.includes("AUDIO"),
   },
 ] as const;
