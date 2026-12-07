@@ -21,7 +21,7 @@ import {
   declaredMeasurement,
   physicalBytes,
 } from "../content/content-description";
-import type { Listing } from "./listings";
+import { collectionLabels, type Collection, type Listing } from "./listings";
 import { ListingPreview } from "./ListingPreview";
 import { SaveListing } from "./SaveListing";
 import s from "./catalog.module.css";
@@ -89,6 +89,14 @@ export function listingAccess(row: Listing) {
   }[row.mode];
 }
 
+const factSuffixes: Record<string, string | undefined> = {
+  Rows: "rows",
+  Columns: "columns",
+  "Collection size": "collection",
+  "Sample size": "sample",
+  "Full upload": "full upload",
+};
+
 type Fact = [label: string, value: string];
 
 function listingFacts(row: Listing, format: string | null) {
@@ -131,7 +139,20 @@ function Facts({ items, className }: { items: Fact[]; className: string }) {
   );
 }
 
-export function ListingRow({ row }: { row: Listing }) {
+function compactFact([label, value]: Fact) {
+  const suffix = factSuffixes[label];
+  return suffix ? `${value} ${suffix}` : value;
+}
+
+export function ListingRow({
+  row,
+  collection,
+  categoryName,
+}: {
+  row: Listing;
+  collection: Collection;
+  categoryName?: string;
+}) {
   const format =
     row.format?.fileFormat &&
     !["UNKNOWN", "OTHER"].includes(row.format.fileFormat)
@@ -140,23 +161,44 @@ export function ListingRow({ row }: { row: Listing }) {
   const type = listingType(row, format);
   const facts = listingFacts(row, format);
   // The band already displays the file format for older listings without a declared modality.
-  const cardFacts = facts.filter(
-    ([label]) =>
-      label !== "License" && !(label === "File format" && type.label === format)
-  );
+  const cardFacts = facts
+    .filter(
+      ([label]) =>
+        label !== "License" &&
+        !(label === "File format" && type.label === format)
+    )
+    .slice(0, 2);
+  const rowCollection = row.enterprise
+    ? "kuinbee-enterprise"
+    : row.free
+      ? "kuinbee-free"
+      : null;
+  const context =
+    rowCollection && rowCollection !== collection
+      ? collectionLabels[rowCollection]
+      : row.category !== categoryName
+        ? row.category
+        : null;
   const summary =
     row.summary?.length === 350 && !/[.!?…]$/.test(row.summary)
       ? row.summary.replace(/\s+\S*$/, "").trimEnd() + "…"
       : row.summary;
   const href = `/datasets/${encodeURIComponent(row.id)}`;
   const access = listingAccess(row);
+  const byEnquiry = row.mode === "ENQUIRY" && row.price;
+  const sampleAvailable =
+    row.sample && row.mode !== "SAMPLE_ONLY" && "Sample available";
   const accessNotes = [
-    row.mode === "ENQUIRY" && row.price && "Full access by enquiry",
-    row.sample && row.mode !== "SAMPLE_ONLY" && "Sample available",
+    byEnquiry && "By enquiry",
+    !cardFacts.some(([label]) => label === "Sample size") && sampleAvailable,
   ]
     .filter(Boolean)
     .join(" · ");
-  const previewAccessNotes = [accessNotes, row.buyInParts && "Buy in parts"]
+  const previewAccessNotes = [
+    byEnquiry && "Full access by enquiry",
+    sampleAvailable,
+    row.buyInParts && "Buy in parts",
+  ]
     .filter(Boolean)
     .join(" · ");
   const price = (
@@ -168,7 +210,7 @@ export function ListingRow({ row }: { row: Listing }) {
     </>
   );
   const identity = (
-    <div className={s.identity}>
+    <div className={s.previewIdentity}>
       {row.category && <span>{row.category}</span>}
       {row.enterprise && (
         <span>
@@ -186,25 +228,35 @@ export function ListingRow({ row }: { row: Listing }) {
     <li
       className={s.card}
       data-kind={type.kind}
+      data-access={row.mode}
       data-dataset-listing={row.id}
       data-content-card={row.representation === "CONTENT" ? row.id : undefined}
     >
       <div className={s.band}>
-        <span className={s.type}>
-          <type.icon size={18} aria-hidden="true" />
-          {type.label}
-        </span>
+        <div className={s.cardIdentity}>
+          <span className={s.type}>
+            <type.icon size={16} aria-hidden="true" />
+            {type.label}
+          </span>
+          {context && <span className={s.cardContext}>{context}</span>}
+        </div>
         <SaveListing id={row.id} title={row.title} />
       </div>
       <div className={s.cardBody}>
-        {identity}
-        <h3>
-          <Link prefetch={false} href={href}>
-            <span>{row.title}</span>
-          </Link>
-        </h3>
+        <h3>{row.title}</h3>
         {summary && <p className={s.description}>{summary}</p>}
-        <Facts items={cardFacts.slice(0, 2)} className={s.facts} />
+        {cardFacts.length > 0 && (
+          <ul className={s.cardFacts} aria-label="Dataset facts">
+            {cardFacts.map(([label, value], index) => (
+              <li key={index}>
+                <span className="sr-only">
+                  {label} {value}
+                </span>
+                <span aria-hidden="true">{compactFact([label, value])}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className={s.access}>
         <div className={s.pricing}>

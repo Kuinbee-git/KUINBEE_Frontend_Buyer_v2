@@ -5,101 +5,102 @@ import {
   PaginationContent,
   PaginationItem,
 } from "@/shared/components/ui/pagination";
+import { CatalogSelect } from "./CatalogSelect";
+import { PageTurnFeedback } from "./PageTurnFeedback";
 import s from "./catalog.module.css";
+
+function PageStep({
+  direction,
+  href,
+  showLabel,
+}: {
+  direction: "previous" | "next";
+  href?: string;
+  showLabel?: boolean;
+}) {
+  const previous = direction === "previous";
+  const label = previous ? "Previous page" : "Next page";
+  const Icon = previous ? ChevronLeft : ChevronRight;
+  return (
+    <PaginationItem>
+      {href ? (
+        <Link
+          prefetch={false}
+          scroll={false}
+          href={href}
+          aria-label={label}
+          rel={previous ? "prev" : "next"}
+        >
+          {previous && <Icon size={16} aria-hidden="true" />}
+          {showLabel && label}
+          {!previous && <Icon size={16} aria-hidden="true" />}
+          <PageTurnFeedback />
+        </Link>
+      ) : (
+        <span aria-hidden="true" className={s.disabledPage}>
+          <Icon size={16} />
+        </span>
+      )}
+    </PaginationItem>
+  );
+}
 
 export function CatalogPagination({
   page,
   pages,
-  total,
-  pageSize,
   hrefForPage,
+  position,
 }: {
   page: number;
   pages: number;
-  total: number;
-  pageSize: number;
   hrefForPage: (page: number) => string;
+  position: "top" | "bottom";
 }) {
   if (pages <= 1) return null;
 
-  const numbers = [...new Set([1, page - 1, page, page + 1, pages])]
-    .filter((number) => number >= 1 && number <= pages)
-    .sort((a, b) => a - b);
-  const items = numbers.flatMap((number, index) =>
-    number - numbers[index - 1] > 1 ? [`gap-${number}`, number] : [number]
-  );
-  const rangeStart = (page - 1) * pageSize + 1;
-  const rangeEnd = Math.min(page * pageSize, total);
+  const atTop = position === "top";
+  const picker = atTop
+    ? Array.from({ length: pages }, (_, index) => {
+        const number = index + 1;
+        return {
+          href: hrefForPage(number),
+          title: `${number} / ${pages}`,
+        };
+      })
+    : [];
 
   return (
-    <div className={s.pageBar}>
-      <p>
-        {rangeStart.toLocaleString()}–{rangeEnd.toLocaleString()} of{" "}
-        {total.toLocaleString()} datasets
-      </p>
-      <Pagination className={s.pagination} aria-label="Dataset pagination">
-        <PaginationContent>
-          <PaginationItem>
-            {page > 1 ? (
-              <Link
-                prefetch={false}
-                scroll={false}
-                href={hrefForPage(page - 1)}
-                aria-label="Previous page"
-                rel="prev"
-              >
-                <ChevronLeft size={17} aria-hidden="true" />
-              </Link>
-            ) : (
-              <span aria-hidden="true" className={s.disabledPage}>
-                <ChevronLeft size={17} />
-              </span>
-            )}
+    <Pagination
+      className={s.pagination}
+      data-position={position}
+      aria-label={
+        atTop ? "Dataset pagination" : "Dataset pagination at end of results"
+      }
+    >
+      <PaginationContent>
+        <PageStep
+          direction="previous"
+          href={page > 1 ? hrefForPage(page - 1) : undefined}
+          showLabel={!atTop}
+        />
+        {atTop && (
+          <PaginationItem className={s.pagePicker}>
+            <CatalogSelect
+              label="Dataset page"
+              showLabel={false}
+              value={hrefForPage(page)}
+              options={picker}
+              scroll={false}
+              triggerClassName={s.pageTrigger}
+            />
           </PaginationItem>
-          {items.map((item) => (
-            <PaginationItem key={item}>
-              {typeof item === "string" ? (
-                <span className={s.pageGap} aria-hidden="true">
-                  …
-                </span>
-              ) : item === page ? (
-                <span
-                  aria-current="page"
-                  aria-label={`Page ${item} of ${pages}`}
-                >
-                  {item}
-                </span>
-              ) : (
-                <Link
-                  prefetch={false}
-                  scroll={false}
-                  href={hrefForPage(item)}
-                  aria-label={`Page ${item}`}
-                >
-                  {item}
-                </Link>
-              )}
-            </PaginationItem>
-          ))}
-          <PaginationItem>
-            {page < pages ? (
-              <Link
-                prefetch={false}
-                scroll={false}
-                href={hrefForPage(page + 1)}
-                aria-label="Next page"
-                rel="next"
-              >
-                <ChevronRight size={17} aria-hidden="true" />
-              </Link>
-            ) : (
-              <span aria-hidden="true" className={s.disabledPage}>
-                <ChevronRight size={17} />
-              </span>
-            )}
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    </div>
+        )}
+        <PageStep
+          direction="next"
+          href={page < pages ? hrefForPage(page + 1) : undefined}
+          showLabel={!atTop}
+        />
+      </PaginationContent>
+    </Pagination>
   );
 }

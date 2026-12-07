@@ -343,8 +343,13 @@ try {
     await page
       .locator(`[data-dataset-listing="${sampleContent.item.id}"]`)
       .click({ position: { x: 20, y: 20 } });
+    const samplePreview = page.getByRole("dialog", {
+      name: sampleContent.item.title,
+    });
+    await samplePreview.waitFor();
+    assert.equal(new URL(page.url()).pathname, "/datasets");
+    await samplePreview.getByRole("link", { name: "View dataset" }).click();
     await page.waitForURL(`${origin}/datasets/${sampleContent.item.id}`);
-    assert.equal(await page.getByRole("dialog").count(), 0);
     await page
       .getByRole("heading", { name: sampleContent.item.title, exact: true })
       .waitFor();

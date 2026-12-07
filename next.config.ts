@@ -80,6 +80,7 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    agentUpgrade: "security",
     ...(process.env.CI ? { cpus: 2 } : {}),
     optimizePackageImports: ["lucide-react"],
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { Database, Wrench } from "lucide-react";
+import { Handshake, LibraryBig } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
 
 export function marketplaceTypeHref(
@@ -32,10 +32,15 @@ export function MarketplaceTypeToggle({
     {
       type: "datasets",
       label: "Datasets",
-      icon: Database,
+      icon: LibraryBig,
       count: datasetsTotal,
     },
-    { type: "services", label: "Services", icon: Wrench, count: servicesTotal },
+    {
+      type: "services",
+      label: "Services",
+      icon: Handshake,
+      count: servicesTotal,
+    },
   ] as const;
 
   return (
@@ -56,7 +61,11 @@ export function MarketplaceTypeToggle({
         );
         const content = (
           <>
-            <Icon className="size-4 shrink-0" aria-hidden="true" />
+            <Icon
+              className="size-4 shrink-0"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
             {label}
             {current && count != null && (
               <span className="text-xs tabular-nums text-muted-foreground">

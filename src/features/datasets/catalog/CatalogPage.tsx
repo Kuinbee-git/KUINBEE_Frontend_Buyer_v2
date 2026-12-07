@@ -4,19 +4,21 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bookmark,
-  ChevronDown,
+  BriefcaseBusiness,
   Gem,
-  Layers,
-  LayoutGrid,
-  Leaf,
+  Gift,
+  LibraryBig,
   Search,
-  SlidersHorizontal,
+  Shapes,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { InstitutionalBackground } from "@/shared/components/ui/institutional-background";
 import { MarketplaceTypeToggle } from "@/shared/components/ui/marketplace-type-toggle";
 import { CatalogPagination } from "./CatalogPagination";
-import { CatalogResultsAnchor } from "./CatalogResultsAnchor";
+import { CatalogCategoryPicker } from "./CatalogCategoryPicker";
+import { CatalogResultsToolbar } from "./CatalogResultsToolbar";
+import { CatalogFilterForm } from "./CatalogFilterForm";
 import { CatalogSelect } from "./CatalogSelect";
 import { featuredSubjects, subjectIcon } from "./catalogSubjects";
 import { physicalBytes } from "../content/content-description";
@@ -39,12 +41,20 @@ import { collectionLabels, readListings, type Collection } from "./listings";
 import { ListingRow, listingAccess } from "./ListingRow";
 import s from "./catalog.module.css";
 
+const collectionIcons = {
+  all: LibraryBig,
+  "kuinbee-free": Gift,
+  "kuinbee-enterprise": BriefcaseBusiness,
+};
+
 export async function CatalogPage({
   params,
   category,
+  browseCategories = false,
 }: {
   params: URLSearchParams;
   category?: { id: string; name: string; directoryRevision?: string };
+  browseCategories?: boolean;
 }) {
   const directory = await listPublicCategories();
   const subjects = directory.items.filter((c) => (c.datasetCount ?? 0) > 0);
@@ -125,19 +135,26 @@ export async function CatalogPage({
     if (next.subject) search.delete("category");
     return (next.subject || path) + (search.size ? "?" + search : "");
   }
-  const extra = [
-    "pricingType",
-    "minPrice",
-    "maxPrice",
-    "country",
-    "state",
-    "city",
-    "tags",
-    "minKdtsScore",
-    "sort",
-  ].some(
-    (k) => !!params.get(k) && !["all", "relevance"].includes(params.get(k)!)
+  const activeFilters =
+    [
+      "pricingType",
+      "minPrice",
+      "maxPrice",
+      "country",
+      "state",
+      "city",
+      "tags",
+      "minKdtsScore",
+    ].filter((key) => {
+      const value = params.get(key)?.trim();
+      return value && (key !== "pricingType" || value !== "all");
+    }).length;
+  const resetFilters = new URLSearchParams(
+    Array.from(params.entries()).filter(([key]) =>
+      ["category", "q", "sort", "collection", "pageSize"].includes(key)
+    )
   );
+  const resetHref = path + (resetFilters.size ? "?" + resetFilters : "");
   const ordered = [...topical].sort((a, b) => {
     const priority = (name: string) =>
       featuredSubjects.includes(name)
@@ -151,37 +168,42 @@ export async function CatalogPage({
     (selectedIds.length === 1
       ? subjects.find((c) => c.id === selectedIds[0])
       : undefined);
-  const subjectOptions = [
-    { title: "All categories", href: href({ subject: "/datasets" }) },
-    ...ordered.map((c) => ({
-      title: c.name,
+  const categoryPicker = {
+    allHref: href({ subject: "/datasets" }),
+    selectedIds,
+    categories: ordered.map((c) => ({
+      id: c.id,
+      name: c.name,
+      count: c.datasetCount,
       href: href({ subject: categoryHref(c) }),
     })),
-  ];
-  if (primarySubject && !ordered.some((c) => c.id === primarySubject.id))
-    subjectOptions.push({
-      title: primarySubject.name,
-      href: href({ subject: categoryHref(primarySubject) }),
-    });
-  if (selectedIds.length > 1)
-    subjectOptions.push({ title: "Multiple categories", href: href({}) });
-  const subjectValue = primarySubject
-    ? href({ subject: categoryHref(primarySubject) })
-    : selectedIds.length > 1
-      ? href({})
-      : subjectOptions[0].href;
+  };
   const collectionOptions = (Object.keys(collectionLabels) as Collection[]).map(
-    (key) => ({ title: collectionLabels[key], href: href({ collection: key }) })
+    (key) => ({
+      key,
+      title: collectionLabels[key],
+      href: href({ collection: key }),
+    })
   );
   const sortOptions = Object.entries(SORT_LABELS).map(([key, label]) => ({
-    title: label,
+    title: label
+      .replace(/\b[A-Z][a-z]+\b/g, (word, index) =>
+        index ? word.toLowerCase() : word
+      )
+      .replace(": ", " "),
+
     href: href({ sort: key }),
   }));
   const sort = params.get("sort") || "relevance";
   const all =
-    !category && !tokens.length && collection === "all" && !query.q && !extra;
+    !category &&
+    !tokens.length &&
+    collection === "all" &&
+    !query.q &&
+    !activeFilters &&
+    sort === "relevance";
   const spotlight =
-    all && result.page === 1
+    !browseCategories && all && result.page === 1
       ? result.items.find(
           (row) => row.enterprise && row.modalities.includes("CAD")
         )
@@ -190,13 +212,19 @@ export async function CatalogPage({
     (material) => material.component === "SAMPLE"
   );
   const heading = query.q
-    ? "Search results"
+    ? `Results for “${query.q}”`
     : primarySubject?.name ||
       (selectedIds.length > 1
         ? "Selected categories"
         : collection !== "all"
           ? collectionLabels[collection]
           : "Browse datasets");
+  const rangeStart = (result.page - 1) * result.pageSize + 1;
+  const rangeEnd = Math.min(result.page * result.pageSize, result.total);
+  const range =
+    result.total <= result.pageSize
+      ? `${result.total.toLocaleString()} ${result.total === 1 ? "dataset" : "datasets"}`
+      : `${rangeStart.toLocaleString()}–${rangeEnd.toLocaleString()} of ${result.total.toLocaleString()} datasets`;
   function subjectLink(c: (typeof subjects)[number]) {
     const Icon = subjectIcon(c.name);
     return (
@@ -206,28 +234,34 @@ export async function CatalogPage({
         href={href({ subject: categoryHref(c) })}
         aria-current={selectedIds.includes(c.id) ? "page" : undefined}
       >
-        <Icon aria-hidden="true" size={16} />
+        <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
         <span>{c.name}</span>
         <small>{c.datasetCount}</small>
       </Link>
     );
   }
   const inRail = ordered.filter((c, i) => i < 6 || selectedIds.includes(c.id));
-  const more = ordered.filter((c) => !inRail.includes(c));
   return (
     <div className={s.librarySurface}>
+      <div className={s.libraryBackdrop} aria-hidden="true">
+        <InstitutionalBackground />
+      </div>
       <div className={s.stickyHeader}>
         <SourcingBanner />
-        <NotchNavigation lite />
+        <div className="relative z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-lg">
+          <NotchNavigation lite />
+        </div>
       </div>
       <main className={s.catalog}>
         <header className={s.heading}>
           <div>
-            <h1>Dataset library</h1>
+            <h1>
+              {browseCategories ? "Browse datasets by category" : "Dataset library"}
+            </h1>
             <p>
-              {all
-                ? `Explore ${result.total.toLocaleString("en-US")} datasets across ${topical.length} subject areas.`
-                : "Browse datasets by subject, format and access."}
+              {browseCategories
+                ? "Browse a category or combine several to narrow the catalog."
+                : "Compare formats, coverage, pricing, and sample availability."}
             </p>
           </div>
           <div className={s.headerTools}>
@@ -248,7 +282,7 @@ export async function CatalogPage({
                 key={query.q}
                 maxLength={200}
                 defaultValue={query.q}
-                placeholder="Search datasets, topics, formats…"
+                placeholder="Search the library"
                 aria-label="Search datasets"
               />
               <Button
@@ -275,58 +309,47 @@ export async function CatalogPage({
         </header>
         <div className={s.workspace}>
           <aside className={s.sidebar}>
-            <nav className={s.menu} aria-label="Browse by category">
-              <h2>Categories</h2>
-              <Link
-                href={href({ subject: "/datasets" })}
-                aria-current={!selectedIds.length ? "page" : undefined}
-              >
-                <LayoutGrid size={16} aria-hidden="true" />
-                <span>All categories</span>
-              </Link>
-              {inRail.map(subjectLink)}
-              {!!more.length && (
-                <details>
-                  <summary>
-                    More categories <ChevronDown size={14} />
-                  </summary>
-                  {more.map(subjectLink)}
-                </details>
-              )}
-              <Link
-                className={s.directory}
-                href={href({ subject: "/datasets/categories" })}
-              >
-                Category directory <ArrowRight size={14} />
-              </Link>
-            </nav>
             <nav className={s.menu} aria-label="Dataset collections">
-              <h2>Kuinbee collections</h2>
-              {collectionOptions.map((item, i) => {
-                const Icon = [Layers, Leaf, Gem][i];
+              <div className={s.menuHeading}>
+                <h2>Kuinbee collections</h2>
+              </div>
+              {collectionOptions.map((item) => {
+                const Icon = collectionIcons[item.key];
                 return (
                   <Link
-                    key={item.title}
+                    key={item.key}
                     prefetch={false}
                     href={item.href}
-                    aria-current={
-                      item.title === collectionLabels[collection]
-                        ? "page"
-                        : undefined
-                    }
+                    aria-current={item.key === collection ? "page" : undefined}
                   >
-                    <Icon aria-hidden="true" size={16} />
+                    <Icon aria-hidden="true" size={18} strokeWidth={1.75} />
                     <span>{item.title}</span>
                   </Link>
                 );
               })}
             </nav>
+            <nav className={s.menu} aria-label="Browse by category">
+              <div className={s.menuHeading}>
+                <h2>Categories</h2>
+              </div>
+              <Link
+                href={categoryPicker.allHref}
+                aria-current={!selectedIds.length ? "page" : undefined}
+              >
+                <Shapes size={18} strokeWidth={1.75} aria-hidden="true" />
+                <span>All categories</span>
+              </Link>
+              {inRail.map(subjectLink)}
+              {ordered.length > inRail.length && <CatalogCategoryPicker {...categoryPicker} />}
+            </nav>
           </aside>
           <div className={s.mobileFilters}>
-            <CatalogSelect
-              label="Category"
-              value={subjectValue}
-              options={subjectOptions}
+            <CatalogCategoryPicker
+              {...categoryPicker}
+              mobileLabel={
+                primarySubject?.name ||
+                (selectedIds.length > 1 ? "Multiple categories" : "All categories")
+              }
             />
             <CatalogSelect
               label="Collection"
@@ -369,133 +392,63 @@ export async function CatalogPage({
                 </div>
               </article>
             )}
-            <CatalogResultsAnchor page={result.page}>
-              <div className={s.resultsTitle}>
-                <h2>{heading}</h2>
-                <span>{result.total.toLocaleString("en-US")}</span>
-              </div>
-              <div className={s.sort}>
-                <CatalogSelect
-                  label="Sort by"
-                  value={href({
-                    sort: sort in SORT_LABELS ? sort : "relevance",
-                  })}
-                  options={sortOptions}
+            <CatalogResultsToolbar
+              filterScope={params.toString()}
+              page={result.page}
+              title={heading}
+              range={range}
+              sortValue={href({
+                sort: Object.hasOwn(SORT_LABELS, sort) ? sort : "relevance",
+              })}
+              sortOptions={sortOptions}
+              activeFilters={activeFilters}
+              filters={
+                <CatalogFilterForm
+                  path={path}
+                  search={params.toString()}
+                  clearHref={activeFilters > 0 ? resetHref : undefined}
                 />
-              </div>
-            </CatalogResultsAnchor>
-            <div className={s.filters}>
-              <details key={params.toString()}>
-                <summary>
-                  <SlidersHorizontal size={15} />
-                  Filters{extra ? " · active" : ""}
-                </summary>
-                <form action={path} className={s.filterForm}>
-                  {Array.from(params.entries())
-                    .filter(([k]) =>
-                      ["collection", "q", "pageSize", "sort"].includes(k)
-                    )
-                    .map(([k, v], i) => (
-                      <input key={i} type="hidden" name={k} value={v} />
-                    ))}
-                  {!category && (
-                    <label>
-                      Subjects
-                      <select
-                        multiple
-                        name="category"
-                        defaultValue={query.categoryIds ?? []}
-                        size={4}
-                      >
-                        {topical.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  <label>
-                    Pricing
-                    <select
-                      name="pricingType"
-                      defaultValue={params.get("pricingType") || "all"}
-                    >
-                      <option value="all">All prices</option>
-                      <option value="free">Free</option>
-                      <option value="paid">Paid</option>
-                    </select>
-                  </label>
-                  <label>
-                    Price currency
-                    <select
-                      name="currency"
-                      defaultValue={params.get("currency") || "INR"}
-                    >
-                      {["INR", "USD", "EUR", "GBP"].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {(
-                    [
-                      ["minPrice", "Minimum paid price"],
-                      ["maxPrice", "Maximum paid price"],
-                      ["country", "Country"],
-                      ["state", "State"],
-                      ["city", "City"],
-                      ["tags", "Tags (comma-separated)"],
-                      ["minKdtsScore", "Minimum KDTS score"],
-                    ] as const
-                  ).map(([key, label]) => (
-                    <label key={key}>
-                      {label}
-                      <input
-                        name={key}
-                        defaultValue={params.get(key) || ""}
-                        type={/Price|Score/.test(key) ? "number" : "text"}
-                        min="0"
-                        max={key === "minKdtsScore" ? 100 : undefined}
-                        step="any"
-                      />
-                    </label>
-                  ))}
-                  <Button type="submit">Apply filters</Button>
-                </form>
-              </details>
-              {(extra || query.q || tokens.length > 0) && (
-                <Link
-                  className={s.clear}
-                  href={
-                    collection === "all"
-                      ? path
-                      : path + "?collection=" + collection
-                  }
-                >
-                  Clear filters
-                </Link>
-              )}
-            </div>
+              }
+              pagination={
+                <CatalogPagination
+                  position="top"
+                  page={result.page}
+                  pages={pages}
+                  hrefForPage={(page) => href({ page }) + "#dataset-results"}
+                />
+              }
+            />
             {result.items.length ? (
-              <ul className={s.list}>
+              <ul key={`results-${params.toString()}`} className={s.list}>
                 {result.items.map((row) => (
-                  <ListingRow key={row.id} row={row} />
+                  <ListingRow
+                    key={row.id}
+                    row={row}
+                    collection={collection}
+                    categoryName={primarySubject?.name}
+                  />
                 ))}
               </ul>
             ) : (
               <div className={s.empty}>
-                <h3>No matching datasets</h3>
-                <p>Try another subject, collection, or search term.</p>
+                <h3>No datasets found</h3>
+                <p>
+                  {query.q
+                    ? "Try a broader search or choose another category."
+                    : activeFilters
+                      ? "Clear filters to broaden these results."
+                      : "Choose a different category or collection."}
+                </p>
                 <Link href="/datasets">
-                  Browse all datasets <ArrowRight size={16} />
+                  Browse all datasets{" "}
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               </div>
             )}
             <CatalogPagination
+              position="bottom"
               page={result.page}
               pages={pages}
-              pageSize={result.pageSize}
-              total={result.total}
               hrefForPage={(page) => href({ page }) + "#dataset-results"}
             />
           </section>
