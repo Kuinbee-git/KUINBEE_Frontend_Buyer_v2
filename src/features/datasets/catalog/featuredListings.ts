@@ -15,15 +15,14 @@ const verticals = [
     key: "imaging",
     category: "Medical Imagery",
     label: "Medical imagery",
-    image:
-      "/images/industries/healthcare/healthcare-hero-radiology-light-v2.webp",
+    image: "/images/datasets/medical-imaging.webp",
     matches: (listing: Listing) => listing.modalities.includes("IMAGE"),
   },
   {
     key: "audio",
     category: "Call Center",
     label: "Call center audio",
-    image: "/images/industries/voice/voice-hero-headset-light-v2.webp",
+    image: "/images/datasets/call-center-audio.webp",
     matches: (listing: Listing) => listing.modalities.includes("AUDIO"),
   },
 ] as const;
@@ -74,7 +73,8 @@ export async function featuredListings(
           : label,
         enterprise: listing.enterprise,
         title,
-        description: subtitle.join(" — ") || listing.summary,
+        description:
+          subtitle.join(" — ").replace(/\)(?=\d)/g, ") ") || listing.summary,
         access: [
           sample
             ? `${physicalBytes(sample.sizeBytes)} sample`
