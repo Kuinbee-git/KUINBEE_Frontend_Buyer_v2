@@ -1877,6 +1877,9 @@
   .featureArt img {
     object-position: 72% center;
   }
+  .spotlightCard:is([data-vertical="imaging"], [data-vertical="audio"]) .featureArt img {
+    object-position: 54% center;
+  }
   .spotlightTabs {
     gap: clamp(0.5rem, 2.4vw, 1rem);
   }
