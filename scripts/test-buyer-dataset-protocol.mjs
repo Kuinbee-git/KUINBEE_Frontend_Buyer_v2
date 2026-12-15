@@ -105,6 +105,31 @@ test("all 21 modality/composition-by-choice descriptions remain scoped without i
       assert.equal(requests.at(-1).cache, "no-store");
     }
 });
+test("metadata-only listings cannot promise a sample, inspected material or a free or paid purchase", async () => {
+  const original = dataset("METADATA_ONLY");
+  answer = original;
+  const result = await api.detail(answer.item.id);
+  assert.equal(mod.contentPriceLabel(result.item), "Pricing by enquiry");
+  assert.equal(mod.contentChoiceLabel(result.item.uploadChoice), "Metadata only");
+  assert.deepEqual(result.item.materials, []);
+  assert.equal(result.item.purchase.pricing, null);
+  const files = dataset("FULL_AND_SAMPLE");
+  for (const mutate of [
+    (value) => { value.item.purchase = files.item.purchase; },
+    (value) => { value.item.purchase = dataset("FULL_ONLY", ["AUDIO"], true).item.purchase; },
+    (value) => { value.item.materials = files.item.materials; },
+    (value) => { value.item.assessment = files.item.assessment; },
+    (value) => { value.item.measurements = files.item.measurements; },
+    (value) => { value.description.sample = files.description.sample; },
+    (value) => { value.description.fullCompleteness = true; },
+    (value) => { value.description.uploadChoice = "SAMPLE_ONLY"; },
+    (value) => { value.item.fullCollectionOffer = { mode: "PAID_ON_REQUEST", terms: "Sample offer" }; },
+  ]) {
+    answer = structuredClone(original);
+    mutate(answer);
+    await assert.rejects(api.detail(answer.item.id));
+  }
+});
 test("declared quantities preserve unknown, estimated, unit and collection/sample scope", () => {
   assert.equal(
     mod.declaredMeasurement({

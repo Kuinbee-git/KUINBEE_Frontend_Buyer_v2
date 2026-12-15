@@ -1,5 +1,7 @@
 // Synthetic public descriptions and exact grants. Never scanner/provider proof.
 import {
+  DATASET_ENQUIRY_NOTICE,
+  datasetMaterialComponents,
   DatasetCatalogueDetailResponseSchema,
   DatasetLibraryItemSchema,
   DatasetFileAccessContextSchema,
@@ -28,10 +30,8 @@ export function dataset(
     contentId = nextId(),
     publicationId = nextId(),
     priceId = nextId();
-  const components =
-    choice === "FULL_AND_SAMPLE"
-      ? ["FULL", "SAMPLE"]
-      : [choice === "SAMPLE_ONLY" ? "SAMPLE" : "FULL"];
+  const components = datasetMaterialComponents(choice);
+  const metadataOnly = choice === "METADATA_ONLY";
   const metric =
     modalities[0] === "AUDIO"
       ? "AUDIO_DURATION"
@@ -84,7 +84,7 @@ export function dataset(
       datasetUniqueId: "D" + datasetId.slice(-10),
       title,
       status: "PUBLISHED",
-      license: "CC-BY-4.0",
+      license: metadataOnly ? DATASET_ENQUIRY_NOTICE : "CC-BY-4.0",
       owner: { id: id(9), type: "supplier", name: "Fixture supplier" },
       publication: { id: publicationId, contentId, publishedAt: now },
       overview: "A defined supplier collection",
@@ -104,12 +104,12 @@ export function dataset(
       })),
       assessment: {
         score: "80.00",
-        scope: "UPLOADED_COMPONENTS",
+        scope: metadataOnly ? "METADATA_ONLY" : "UPLOADED_COMPONENTS",
         components,
         representedCollection: "SUPPLIER_DECLARATION",
       },
       purchase:
-        choice === "SAMPLE_ONLY"
+        metadataOnly || choice === "SAMPLE_ONLY"
           ? {
               mode: "DISPLAY_ONLY",
               component: null,
@@ -131,7 +131,7 @@ export function dataset(
     },
     description: {
       title,
-      license: "CC-BY-4.0",
+      license: metadataOnly ? DATASET_ENQUIRY_NOTICE : "CC-BY-4.0",
       overview: "A defined supplier collection",
       description: "The frozen description of this collection.",
       dataQuality: "Supplier declared quality",
@@ -148,13 +148,13 @@ export function dataset(
       sourceAtFreeze: source,
       measurements,
       sample:
-        choice === "FULL_ONLY"
+        metadataOnly || choice === "FULL_ONLY"
           ? null
           : {
               selectionMethod: "Selected sessions",
               coverage: "A representative declared subset",
             },
-      fullCompleteness: choice === "SAMPLE_ONLY" ? null : true,
+      fullCompleteness: metadataOnly || choice === "SAMPLE_ONLY" ? null : true,
       profiles: {},
     },
     currentCategoryFacts: [category],

@@ -484,6 +484,10 @@ const server = createServer(async (req, res) => {
     ) {
       const data = models.get(url.pathname.split("/").at(-2));
       assert(actor, "Enquiry requires the fixture buyer session");
+      if (data?.item.uploadChoice === "METADATA_ONLY") {
+        assert.equal(body.message, "Please confirm archive coverage and pricing.");
+        return ok(res, { success: true });
+      }
       assert.equal(data?.item.fullCollectionOffer?.mode, "PAID_ON_REQUEST");
       assert.equal(
         body.message,
@@ -617,6 +621,25 @@ try {
     errors.push("Unexpected external request " + url.origin + url.pathname);
     return route.abort();
   });
+  const metadataOnly = add("METADATA_ONLY", ["TABULAR"]);
+  await open(page, metadataOnly, true);
+  await button(page, "Enquire for pricing").click();
+  assert.equal(await page.evaluate(() => window.openedModal), "login");
+  assert.equal(requests.filter(r => r.path.includes(metadataOnly.item.id) && r.path.endsWith("/inquire")).length, 0);
+  await open(page, metadataOnly);
+  const metadataAccess = page.locator("[data-content-access]");
+  await metadataAccess.getByText("Pricing by enquiry", { exact: true }).waitFor();
+  assert.deepEqual(await metadataAccess.getByRole("button").allTextContents(), ["Enquire for pricing"]);
+  assert.equal(await page.locator("#dataset-sample-files").count(), 0);
+  assert(!/free (sample|access|full)|sample available|full dataset download|review full dataset access|KDTS /i.test(await page.locator("main").innerText()));
+  await button(page, "Enquire for pricing").click();
+  await page.getByLabel("Your requirements (optional)").fill("Please confirm archive coverage and pricing.");
+  await button(page, "Send enquiry").click();
+  await page.getByRole("status").filter({ hasText: "Your enquiry has been sent to Kuinbee." }).waitFor();
+  const metadataRequests = requests.filter(r => r.path.includes(metadataOnly.item.id));
+  assert.equal(metadataRequests.filter(r => r.path.endsWith("/inquire")).length, 1);
+  assert.equal(metadataRequests.filter(r => /\/(offer|claim|checkout|tables|files|downloads|references)\b/.test(r.path)).length, 0);
+  console.log("PASS metadata-only listing shows pricing by enquiry and requires sign-in, without file or purchase actions");
   for (const modalities of modalitySets)
     for (const choice of ["SAMPLE_ONLY", "FULL_ONLY", "FULL_AND_SAMPLE"]) {
       const data = add(choice, modalities);

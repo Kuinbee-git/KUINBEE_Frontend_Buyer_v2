@@ -126,7 +126,7 @@ export function ContentDescription({
     <div className="space-y-6" data-content-description>
       <ContentFacts
         rows={[
-          ["What is uploaded", contentChoiceLabel(description.uploadChoice)],
+          ["Listing type", contentChoiceLabel(description.uploadChoice)],
           [
             "Main types of data",
             contentModalityLabels(description.modalities).join(", "),
@@ -208,10 +208,15 @@ export function ContentDescription({
         ]}
       />
       <section className="border-t border-border pt-5 space-y-3">
-        <h3 className="font-semibold">Collection and uploaded material</h3>
+        <h3 className="font-semibold">
+          {description.uploadChoice === "METADATA_ONLY"
+            ? "Collection size"
+            : "Collection and uploaded material"}
+        </h3>
         <p className="text-sm text-muted-foreground">
-          Quantities below are provider declarations. A displayed sample does
-          not establish the coverage of unseen full material.
+          Quantities below are provider declarations.{" "}
+          {description.uploadChoice !== "METADATA_ONLY" &&
+            "A displayed sample does not establish the coverage of unseen full material."}
         </p>
         {description.measurements.map((group) => (
           <div key={group.scope}>

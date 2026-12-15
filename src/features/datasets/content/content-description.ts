@@ -78,8 +78,11 @@ export function collectionPricePerFileLabel(item: ContentCatalogueCard) {
 }
 
 export function contentPriceLabel(item: ContentCatalogueCard) {
+  if (item.uploadChoice === "METADATA_ONLY") return "Pricing by enquiry";
   if (item.fullCollectionOffer?.mode === "PAID_ON_REQUEST")
-    return collectionPricePerFileLabel(item) ?? "Full dataset: price on request";
+    return (
+      collectionPricePerFileLabel(item) ?? "Full dataset: price on request"
+    );
   if (item.purchase.mode === "DISPLAY_ONLY") return "Sample on display";
   if (item.purchase.mode === "UNAVAILABLE") return "Full access unavailable";
   if (item.purchase.mode === "FREE_CLAIM") return "Free full dataset";

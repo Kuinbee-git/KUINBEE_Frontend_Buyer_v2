@@ -31,7 +31,7 @@ export function ContentDatasetCard({
   const add = useAddToWishlist(),
     remove = useRemoveFromWishlist();
   const busy = add.isPending || remove.isPending;
-  const hasSample = item.uploadChoice !== "FULL_ONLY";
+  const metadataOnly = item.uploadChoice === "METADATA_ONLY";
   const score = Number(item.assessment.score);
   const rating = Number(item.stats.rating);
   const measurements =
@@ -84,7 +84,8 @@ export function ContentDatasetCard({
               ),
             ]}
           />
-          {hasSample && <Badge variant="success">Sample Available</Badge>}
+          {metadataOnly && <Badge variant="outline">Metadata only</Badge>}
+          {sample && <Badge variant="success">Sample Available</Badge>}
         </div>
         <button
           type="button"
@@ -164,32 +165,36 @@ export function ContentDatasetCard({
               </span>
             </div>
           )}
-          <div
-            className="flex items-center gap-1.5"
-            title={`Assessment covers the uploaded ${item.assessment.components.map((value) => (value === "FULL" ? "full material" : "sample")).join(" and ")}`}
-          >
-            <Award className="size-3.5 text-[#4e5a7e] dark:text-white/60" />
-            <span className="text-[#4e5a7e] dark:text-white/70">
-              KDTS Score
-            </span>
-            <span
-              className={cn(
-                "font-semibold",
-                score >= 85
-                  ? "text-emerald-700 dark:text-emerald-400"
-                  : score >= 70
-                    ? "text-blue-700 dark:text-blue-400"
-                    : score >= 50
-                      ? "text-amber-700 dark:text-amber-400"
-                      : "text-red-700 dark:text-red-400"
-              )}
+          {!metadataOnly && (
+            <div
+              className="flex items-center gap-1.5"
+              title={`Assessment covers the uploaded ${item.assessment.components.map((value) => (value === "FULL" ? "full material" : "sample")).join(" and ")}`}
             >
-              {score.toFixed(1)}
-            </span>
-          </div>
+              <Award className="size-3.5 text-[#4e5a7e] dark:text-white/60" />
+              <span className="text-[#4e5a7e] dark:text-white/70">
+                KDTS Score
+              </span>
+              <span
+                className={cn(
+                  "font-semibold",
+                  score >= 85
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : score >= 70
+                      ? "text-blue-700 dark:text-blue-400"
+                      : score >= 50
+                        ? "text-amber-700 dark:text-amber-400"
+                        : "text-red-700 dark:text-red-400"
+                )}
+              >
+                {score.toFixed(1)}
+              </span>
+            </div>
+          )}
           <div className="flex gap-3 text-[#4e5a7e] dark:text-white/70">
             <span>{item.stats.viewCount.toLocaleString()} views</span>
-            <span>{item.stats.downloadCount.toLocaleString()} downloads</span>
+            {!metadataOnly && (
+              <span>{item.stats.downloadCount.toLocaleString()} downloads</span>
+            )}
           </div>
         </div>
         <div className="text-base font-semibold text-[#1a2240] dark:text-white tabular-nums">
