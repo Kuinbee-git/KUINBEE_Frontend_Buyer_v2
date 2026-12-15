@@ -100,7 +100,7 @@ export function ContentDatasetDetail({
   const [discussion, setDiscussion] = useState(false);
   const actorId = isAuthenticated ? user?.id : undefined;
   const item = data.item;
-  const hasSample = item.uploadChoice !== "FULL_ONLY";
+  const metadataOnly = item.uploadChoice === "METADATA_ONLY";
   const paid =
     item.fullCollectionOffer?.mode === "PAID_ON_REQUEST" ||
     item.purchase.mode === "PAID_CHECKOUT";
@@ -110,7 +110,8 @@ export function ContentDatasetDetail({
   const fullMaterial = item.materials.find(
     (material) => material.component === "FULL"
   );
-  const measuredMaterial = sampleMaterial ?? fullMaterial!;
+  const hasSample = Boolean(sampleMaterial);
+  const measuredMaterial = sampleMaterial ?? fullMaterial;
   const scrollToSample = useCallback(() => {
     const target = document.getElementById("dataset-sample-files");
     if (!target) return;
@@ -195,6 +196,7 @@ export function ContentDatasetDetail({
                 </Badge>
               ))}
 
+            {metadataOnly && <Badge variant="outline">Metadata only</Badge>}
             {paid && (
               <Badge variant="warning">
                 <Lock className="size-3.5" />
@@ -220,10 +222,12 @@ export function ContentDatasetDetail({
               <Eye className="size-4" />
               {item.stats.viewCount.toLocaleString()} views
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Download className="size-4" />
-              {item.stats.downloadCount.toLocaleString()} downloads
-            </span>
+            {!metadataOnly && (
+              <span className="inline-flex items-center gap-1.5">
+                <Download className="size-4" />
+                {item.stats.downloadCount.toLocaleString()} downloads
+              </span>
+            )}
           </div>
           <p className="text-base text-muted-foreground dark:text-white/70 max-w-4xl leading-relaxed">
             {item.overview}
@@ -240,14 +244,16 @@ export function ContentDatasetDetail({
                 {tag}
               </span>
             ))}
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-xs font-semibold text-amber-700 dark:text-amber-400">
-              <Award className="size-3.5" />
-              KDTS {Number(item.assessment.score).toFixed(1)}
-              {item.assessment.components.length === 1 &&
-              item.assessment.components[0] === "SAMPLE"
-                ? " · Sample"
-                : ""}
-            </span>
+            {!metadataOnly && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                <Award className="size-3.5" />
+                KDTS {Number(item.assessment.score).toFixed(1)}
+                {item.assessment.components.length === 1 &&
+                item.assessment.components[0] === "SAMPLE"
+                  ? " · Sample"
+                  : ""}
+              </span>
+            )}
           </div>
         </header>
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-8 items-start">
@@ -262,35 +268,42 @@ export function ContentDatasetDetail({
                   label="Data Types"
                   value={contentModalityLabels(item.modalities).join(", ")}
                 />
-                <DatasetMetric
-                  icon={FileArchive}
-                  label="Available Material"
-                  value={
-                    item.uploadChoice === "SAMPLE_ONLY"
-                      ? item.fullCollectionOffer
-                        ? "Free evaluation sample"
-                        : "Evaluation sample"
-                      : item.uploadChoice === "FULL_ONLY"
-                        ? "Full dataset"
-                        : "Full dataset and sample"
-                  }
-                />
-                <DatasetMetric
-                  icon={Download}
-                  label={
-                    sampleMaterial ? "Sample Download" : "Full Dataset Download"
-                  }
-                  value={`${physicalBytes(measuredMaterial.sizeBytes)} · ${measuredMaterial.fileCount} ${measuredMaterial.fileCount === 1 ? "file" : "files"}`}
-                />
+                {measuredMaterial && (
+                  <>
+                    {" "}
+                    <DatasetMetric
+                      icon={FileArchive}
+                      label="Available Material"
+                      value={
+                        item.uploadChoice === "SAMPLE_ONLY"
+                          ? item.fullCollectionOffer
+                            ? "Free evaluation sample"
+                            : "Evaluation sample"
+                          : item.uploadChoice === "FULL_ONLY"
+                            ? "Full dataset"
+                            : "Full dataset and sample"
+                      }
+                    />
+                    <DatasetMetric
+                      icon={Download}
+                      label={
+                        sampleMaterial
+                          ? "Sample Download"
+                          : "Full Dataset Download"
+                      }
+                      value={`${physicalBytes(measuredMaterial.sizeBytes)} · ${measuredMaterial.fileCount} ${measuredMaterial.fileCount === 1 ? "file" : "files"}`}
+                    />
+                  </>
+                )}
                 <DatasetMetric
                   icon={Lock}
-                  label="License"
+                  label={metadataOnly ? "Access terms" : "License"}
                   value={item.license}
                 />
               </div>
             </section>
             <MarketplaceContentDescription description={data.description} />
-            {item.modalities.includes("TABULAR") && (
+            {!metadataOnly && item.modalities.includes("TABULAR") && (
               <DatasetDetailSection title="Data Structure">
                 <TableMetadataPanel
                   sourceKey={JSON.stringify([
@@ -377,17 +390,21 @@ export function ContentDatasetDetail({
             <div className={datasetPanelClass}>
               <div className="flex items-center gap-2 text-sm font-semibold mb-5">
                 <Lock className="size-4" />
-                {paid ? "Paid Dataset" : "Dataset Access"}
+                {metadataOnly
+                  ? "Contact Kuinbee"
+                  : paid
+                    ? "Paid Dataset"
+                    : "Dataset Access"}
               </div>
               <div className="border-b border-border/40 dark:border-white/10 pb-5 mb-5">
                 <p className="text-2xl font-semibold tracking-tight text-foreground dark:text-white">
                   {item.fullCollectionOffer
-                    ? collectionPricePerFileLabel(item) ?? "Price on request"
+                    ? (collectionPricePerFileLabel(item) ?? "Price on request")
                     : contentPriceLabel(item)}
                 </p>
               </div>
               <FullCollectionEnquiry item={item} />
-              {item.uploadChoice !== "SAMPLE_ONLY" && (
+              {fullMaterial && (
                 <div className="mt-4">
                   <AcquisitionControls
                     key={actorId ?? "anonymous"}
@@ -407,13 +424,12 @@ export function ContentDatasetDetail({
                   {item.fullCollectionOffer ? "free sample" : "sample files"}
                 </Button>
               )}
-              {!item.fullCollectionOffer &&
-                item.uploadChoice !== "SAMPLE_ONLY" && (
-                  <p className="text-xs leading-relaxed text-muted-foreground mt-5">
-                    Review the dataset description, license and available
-                    material before requesting access.
-                  </p>
-                )}
+              {!item.fullCollectionOffer && fullMaterial && (
+                <p className="text-xs leading-relaxed text-muted-foreground mt-5">
+                  Review the dataset description, license and available material
+                  before requesting access.
+                </p>
+              )}
             </div>
             <div className={datasetPanelClass}>
               <p className="text-xs uppercase tracking-wider font-medium text-muted-foreground mb-4">
@@ -613,7 +629,9 @@ function AcquisitionControls({
       current();
       setOffer(result);
     });
-  const hasFull = data.item.uploadChoice !== "SAMPLE_ONLY";
+  const hasFull = data.item.materials.some(
+    (material) => material.component === "FULL"
+  );
   const offerChanged =
     offer &&
     (offer.target.contentId !== data.item.publication.contentId ||

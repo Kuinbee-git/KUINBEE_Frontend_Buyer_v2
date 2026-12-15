@@ -29,8 +29,12 @@ export function FullCollectionEnquiry({
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (item.fullCollectionOffer?.mode !== "PAID_ON_REQUEST") return null;
-  const label = item.fullCollectionOffer.pricePerFile ? "Enquire to license" : "Enquire for pricing";
+  const metadataOnly = item.uploadChoice === "METADATA_ONLY";
+  if (!metadataOnly && item.fullCollectionOffer?.mode !== "PAID_ON_REQUEST")
+    return null;
+  const label = item.fullCollectionOffer?.pricePerFile
+    ? "Enquire to license"
+    : "Enquire for pricing";
   function start() {
     if (!isAuthenticated) {
       openModal("login");
@@ -42,7 +46,9 @@ export function FullCollectionEnquiry({
   return (
     <div className="space-y-3" data-full-collection-enquiry>
       <p className="text-sm text-muted-foreground">
-        The full dataset is paid. The sample is free.
+        {metadataOnly
+          ? "Ask about coverage, pricing and licensing. Access requires separate approval."
+          : "The full dataset is paid. The sample is free."}
       </p>
       <Button className="w-full" onClick={start}>
         {label}
@@ -74,7 +80,9 @@ export function FullCollectionEnquiry({
                   datasetId: item.id,
                   message:
                     message.trim() ||
-                    "Please share pricing, available scope and license terms for the full collection.",
+                    (metadataOnly
+                      ? "Please share availability, pricing and licensing details for this collection."
+                      : "Please share pricing, available scope and license terms for the full collection."),
                 });
                 setSent(true);
                 setOpen(false);

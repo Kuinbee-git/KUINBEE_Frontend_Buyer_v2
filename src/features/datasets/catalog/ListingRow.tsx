@@ -83,7 +83,10 @@ export function listingAccess(row: Listing) {
   return {
     FREE: "Free full dataset",
     PAID: "Paid access",
-    ENQUIRY: "Price on request",
+    ENQUIRY:
+      row.representation === "CONTENT" && !row.sample
+        ? "Pricing by enquiry"
+        : "Price on request",
     SAMPLE_ONLY: "Sample only",
     UNAVAILABLE: "Access unavailable",
   }[row.mode];
@@ -185,16 +188,20 @@ export function ListingRow({
       : row.summary;
   const href = `/datasets/${encodeURIComponent(row.id)}`;
   const access = listingAccess(row);
-  const byEnquiry = row.mode === "ENQUIRY" && row.price;
+  const metadataOnly =
+    row.representation === "CONTENT" && row.mode === "ENQUIRY" && !row.sample;
+  const byEnquiry = !metadataOnly && row.mode === "ENQUIRY" && row.price;
   const sampleAvailable =
     row.sample && row.mode !== "SAMPLE_ONLY" && "Sample available";
   const accessNotes = [
+    metadataOnly && "Metadata only",
     byEnquiry && "By enquiry",
     !cardFacts.some(([label]) => label === "Sample size") && sampleAvailable,
   ]
     .filter(Boolean)
     .join(" · ");
   const previewAccessNotes = [
+    metadataOnly && "Metadata only",
     byEnquiry && "Full access by enquiry",
     sampleAvailable,
     row.buyInParts && "Buy in parts",

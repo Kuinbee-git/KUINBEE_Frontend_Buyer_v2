@@ -194,7 +194,13 @@ export function MarketplaceContentDescription({
         </details>
       ))}
       {(sampleRows.length > 0 || measurements.length > 0) && (
-        <DatasetDetailSection title="Sample and Coverage">
+        <DatasetDetailSection
+          title={
+            description.uploadChoice === "METADATA_ONLY"
+              ? "Collection coverage"
+              : "Sample and Coverage"
+          }
+        >
           <div className="space-y-5">
             {measurements.map((group) => (
               <div key={group.scope}>
