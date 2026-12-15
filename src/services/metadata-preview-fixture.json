@@ -1,0 +1,143 @@
+{
+  "representation": "CONTENT",
+  "item": {
+    "id": "cmetadatapreview000000000",
+    "datasetUniqueId": "D0000000100",
+    "title": "Synthetic preview · Regional transit observations",
+    "status": "PUBLISHED",
+    "license": "Access and licensing are subject to separate approval.",
+    "owner": {
+      "id": "c000000000000000000000009",
+      "type": "supplier",
+      "name": "Example transit research group"
+    },
+    "publication": {
+      "id": "c000000000000000000000102",
+      "contentId": "c000000000000000000000101",
+      "publishedAt": "2026-10-16T00:00:00.000Z"
+    },
+    "overview": "A synthetic example for staging. This listing describes regional passenger counts between 2019 and 2024.",
+    "uploadChoice": "METADATA_ONLY",
+    "modalities": [
+      "TABULAR"
+    ],
+    "contexts": [],
+    "category": {
+      "id": "category",
+      "name": "Transport"
+    },
+    "categoryAtFreeze": {
+      "id": "category",
+      "name": "Transport"
+    },
+    "categoryNameOrigin": "CURRENT_CATEGORY",
+    "tags": [
+      "Transport",
+      "Synthetic example"
+    ],
+    "measurements": [
+      {
+        "scope": "REPRESENTED_COLLECTION",
+        "origin": "SUPPLIER_DECLARED",
+        "values": [
+          {
+            "metric": "ROW_COUNT",
+            "unit": "COUNT",
+            "state": "KNOWN",
+            "value": "200"
+          }
+        ]
+      }
+    ],
+    "materials": [],
+    "assessment": {
+      "score": "80.00",
+      "scope": "METADATA_ONLY",
+      "components": [],
+      "representedCollection": "SUPPLIER_DECLARATION"
+    },
+    "purchase": {
+      "mode": "DISPLAY_ONLY",
+      "component": null,
+      "pricing": null,
+      "pricingReference": null,
+      "eligibilityCheckRequired": true
+    },
+    "stats": {
+      "viewCount": 0,
+      "downloadCount": 0,
+      "reviewCount": 0,
+      "rating": null
+    },
+    "searchScore": null,
+    "createdAt": "2026-10-16T00:00:00.000Z",
+    "updatedAt": "2026-10-16T00:00:00.000Z"
+  },
+  "description": {
+    "title": "Synthetic preview · Regional transit observations",
+    "license": "Access and licensing are subject to separate approval.",
+    "overview": "A synthetic example for staging. This listing describes regional passenger counts between 2019 and 2024.",
+    "description": "Passenger counts at participating stops, summarized for each month.",
+    "dataQuality": "The supplier compares each stop's monthly totals with reported operator totals.",
+    "collectionBoundary": "Monthly records for participating stops within the region.",
+    "limitations": null,
+    "methodology": null,
+    "useCases": null,
+    "uploadChoice": "METADATA_ONLY",
+    "modalities": [
+      "TABULAR"
+    ],
+    "contexts": [],
+    "studyStructure": null,
+    "tags": [
+      "Transport",
+      "Synthetic example"
+    ],
+    "categoriesAtFreeze": {
+      "primary": {
+        "id": "category",
+        "name": "Transport"
+      },
+      "additional": []
+    },
+    "sourceAtFreeze": {
+      "id": "source",
+      "name": "Example transit research group",
+      "description": null,
+      "websiteUrl": null,
+      "isVerifiedAtFreeze": false
+    },
+    "measurements": [
+      {
+        "scope": "REPRESENTED_COLLECTION",
+        "origin": "SUPPLIER_DECLARED",
+        "values": [
+          {
+            "metric": "ROW_COUNT",
+            "unit": "COUNT",
+            "state": "KNOWN",
+            "value": "200"
+          }
+        ]
+      }
+    ],
+    "sample": null,
+    "fullCompleteness": null,
+    "profiles": {
+      "tabular": {
+        "recordUnit": "One month of traffic at a single stop."
+      }
+    }
+  },
+  "currentCategoryFacts": [
+    {
+      "id": "category",
+      "name": "Transport"
+    }
+  ],
+  "currentSourceFacts": {
+    "id": "source",
+    "name": "Example transit research group",
+    "isVerified": true
+  }
+}

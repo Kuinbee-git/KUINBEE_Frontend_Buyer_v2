@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { generateMetadata as genMeta, siteConfig } from "@/core/config";
 import { DatasetCategoryDirectory } from "@/features/datasets/components/DatasetCategoryDirectory";
 import {
@@ -36,7 +37,9 @@ const websiteSchema = {
   publisher: { "@id": `${siteConfig.url}/#organization` },
 };
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Preview only. Defer category reads until a visit instead of querying staging during this build.
+  if (process.env.VERCEL_ENV === "preview") await connection();
   return (
     <main className="min-h-screen bg-background">
       <script

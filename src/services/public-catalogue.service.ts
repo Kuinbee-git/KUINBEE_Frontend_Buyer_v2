@@ -10,6 +10,7 @@ import {
 import { DATASET_CONTENT_BUYER_ENABLED } from "@/lib/dataset-content-environment";
 import { datasetCategoryApi } from "./dataset-category.service";
 import {
+  DatasetCatalogueDetailResponseSchema,
   datasetCategoryLegacySlug,
   datasetCategoryRouteKey,
 } from "@kuinbee/dataset-preparation-contracts";
@@ -103,6 +104,18 @@ export const listPublicDatasets = async (query: DatasetListQuery = {}) => {
 
 export const getPublicDataset = cache(
   async (id: string): Promise<BuyerDatasetDetailView> => {
+    // Isolated preview fixture. No supplier records or changes to production data.
+    if (
+      process.env.VERCEL_ENV === "preview" &&
+      process.env.VERCEL_GIT_COMMIT_REF === "preview/metadata-only-20261215" &&
+      id === "cmetadatapreview000000000"
+    ) {
+      const fixture = (await import("./metadata-preview-fixture.json")).default;
+      const listing = DatasetCatalogueDetailResponseSchema.parse(fixture);
+      if (listing.representation !== "CONTENT" || listing.item.id !== id)
+        throw new Error("Invalid preview fixture");
+      return listing;
+    }
     if (!DATASET_CONTENT_BUYER_ENABLED)
       return {
         representation: "LEGACY",
